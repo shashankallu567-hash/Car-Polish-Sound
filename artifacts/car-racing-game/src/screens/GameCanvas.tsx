@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { GAME_WIDTH, GAME_HEIGHT } from "../game/constants";
-import { tickEngine, movePlayerLeft, movePlayerRight, activateNitro, createInitialState } from "../game/engine";
+import {
+  tickEngine, movePlayerLeft, movePlayerRight, activateNitro,
+  createInitialState
+} from "../game/engine";
 import type { EngineState } from "../game/engine";
 import { renderGame, preloadImages } from "../game/renderer";
 import { setupKeyboard, setupSwipe } from "../game/input";
@@ -9,21 +12,26 @@ import HUD from "./HUD";
 import PauseScreen from "./PauseScreen";
 import GameOverScreen from "./GameOverScreen";
 import { storage, type LeaderboardEntry } from "../game/storage";
+import { ACHIEVEMENTS } from "../game/constants";
+import type { UpgradeLevels, WeatherMode, GhostFrame } from "../game/types";
 
 interface Props {
   skinIndex: number;
+  upgrades: UpgradeLevels;
+  weather: WeatherMode;
   onHome: () => void;
 }
 
-export default function GameCanvas({ skinIndex, onHome }: Props) {
+export default function GameCanvas({ skinIndex, upgrades, weather, onHome }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const stateRef = useRef<EngineState>(createInitialState(skinIndex));
+  const stateRef = useRef<EngineState>(createInitialState(skinIndex, upgrades, weather));
   const pausedRef = useRef(false);
   const gameOverProcessedRef = useRef(false);
   const animFrameRef = useRef<number>(0);
   const lastTimeRef = useRef<number>(0);
   const newAchievementsRef = useRef<string[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
+  const ghostFramesRef = useRef<GhostFrame[]>(storage.getGhost());
   const [, setTick] = useState(0);
   const forceUpdate = useCallback(() => setTick(t => t + 1), []);
 
@@ -39,8 +47,8 @@ export default function GameCanvas({ skinIndex, onHome }: Props) {
 
   const nitro = useCallback(() => {
     if (pausedRef.current || stateRef.current.isGameOver) return;
-    stateRef.current = activateNitro(stateRef.current);
-  }, []);
+    stateRef.current = activateNitro(stateRef.current, upgrades);
+  }, [upgrades]);
 
   const pause = useCallback(() => {
     if (stateRef.current.isGameOver) return;
@@ -54,22 +62,27 @@ export default function GameCanvas({ skinIndex, onHome }: Props) {
   }, [forceUpdate]);
 
   const restart = useCallback(() => {
-    stateRef.current = createInitialState(skinIndex);
+    stateRef.current = createInitialState(skinIndex, upgrades, weather);
     pausedRef.current = false;
     gameOverProcessedRef.current = false;
     newAchievementsRef.current = [];
     audio.startBgMusic();
     audio.startEngine(stateRef.current.gameSpeed);
     forceUpdate();
-  }, [skinIndex, forceUpdate]);
+  }, [skinIndex, upgrades, weather, forceUpdate]);
 
   const processGameOver = useCallback(() => {
     const s = stateRef.current.stats;
     const score = Math.floor(s.score);
     const coins = s.coins;
+    const survived = Math.floor((Date.now() - s.startTime) / 1000);
 
     storage.addCoins(coins);
-    if (score > storage.getHighScore()) storage.setHighScore(score);
+    const prevHigh = storage.getHighScore();
+    if (score > prevHigh) {
+      storage.setHighScore(score);
+      storage.setGhost(stateRef.current.ghostFrames);
+    }
 
     const entry: LeaderboardEntry = {
       score,
@@ -84,21 +97,27 @@ export default function GameCanvas({ skinIndex, onHome }: Props) {
       totalNitroUses: prevStats.totalNitroUses + s.nitroUses,
       totalNearMisses: prevStats.totalNearMisses + s.nearMisses,
       totalCoinsCollected: prevStats.totalCoinsCollected + coins,
+      totalMagnetCoins: (prevStats.totalMagnetCoins || 0) + stateRef.current.magnetCoinsThisRun,
     });
 
+    ghostFramesRef.current = storage.getGhost();
+
     const newAch: string[] = [];
-    const check = (id: string, condition: boolean) => {
-      if (condition && storage.unlockAchievement(id)) newAch.push(id);
+    const updatedStats = storage.getStats();
+    const check = (id: string, cond: boolean) => {
+      if (cond && storage.unlockAchievement(id)) newAch.push(id);
     };
 
-    const updatedStats = storage.getStats();
     check("first_run", true);
     check("score_500", score >= 500);
     check("score_2000", score >= 2000);
+    check("score_5000", score >= 5000);
     check("coins_50", updatedStats.totalCoinsCollected >= 50);
     check("near_miss_10", updatedStats.totalNearMisses >= 10);
     check("nitro_5", updatedStats.totalNitroUses >= 5);
-    check("shield_used", updatedStats.totalRuns >= 1);
+    check("shield_used", stateRef.current.stats.nearMisses >= 0);
+    check("survive_60", survived >= 60);
+    check("magnet_used", (updatedStats.totalMagnetCoins || 0) >= 5);
 
     newAchievementsRef.current = newAch;
   }, []);
@@ -128,6 +147,8 @@ export default function GameCanvas({ skinIndex, onHome }: Props) {
 
     audio.startEngine(stateRef.current.gameSpeed);
 
+    const prevHigh = storage.getHighScore();
+
     const loop = (timestamp: number) => {
       const dt = lastTimeRef.current ? Math.min(32, timestamp - lastTimeRef.current) : 16;
       lastTimeRef.current = timestamp;
@@ -144,7 +165,11 @@ export default function GameCanvas({ skinIndex, onHome }: Props) {
         }
       }
 
-      renderGame(ctx, stateRef.current, timestamp);
+      const currentScore = Math.floor(stateRef.current.stats.score);
+      const showGhost = currentScore < prevHigh;
+      const ghostAlpha = showGhost ? 0.9 : 0;
+
+      renderGame(ctx, stateRef.current, ghostFramesRef.current, ghostAlpha, timestamp);
       animFrameRef.current = requestAnimationFrame(loop);
     };
 
@@ -234,23 +259,17 @@ export default function GameCanvas({ skinIndex, onHome }: Props) {
               onTouchStart={e => { e.preventDefault(); moveLeft(); }}
               onClick={moveLeft}
               style={{ flex: 1, background: "rgba(255,255,255,0.04)", border: "none", color: "rgba(255,255,255,0.3)", fontSize: 28, cursor: "pointer" }}
-            >
-              ◀
-            </button>
+            >◀</button>
             <button
               onTouchStart={e => { e.preventDefault(); nitro(); }}
               onClick={nitro}
               style={{ width: 80, background: "rgba(255,69,0,0.1)", border: "1px solid rgba(255,69,0,0.3)", color: "#FF4500", fontSize: 24, cursor: "pointer" }}
-            >
-              ⚡
-            </button>
+            >⚡</button>
             <button
               onTouchStart={e => { e.preventDefault(); moveRight(); }}
               onClick={moveRight}
               style={{ flex: 1, background: "rgba(255,255,255,0.04)", border: "none", color: "rgba(255,255,255,0.3)", fontSize: 28, cursor: "pointer" }}
-            >
-              ▶
-            </button>
+            >▶</button>
           </div>
         )}
       </div>
@@ -258,3 +277,5 @@ export default function GameCanvas({ skinIndex, onHome }: Props) {
   );
 }
 
+const _unused = ACHIEVEMENTS;
+void _unused;

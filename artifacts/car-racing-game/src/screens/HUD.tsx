@@ -1,4 +1,4 @@
-import { NITRO_COOLDOWN, NITRO_DURATION } from "../game/constants";
+import { NITRO_COOLDOWN, NITRO_DURATION, GAME_WIDTH } from "../game/constants";
 import type { EngineState } from "../game/engine";
 
 interface Props {
@@ -143,6 +143,19 @@ export default function HUD({ state, onPause, onNitro, isMobile }: Props) {
           animation: "pulseBadge 0.8s ease-in-out infinite alternate",
         }}>
           ⏱ SLOW MOTION
+        </div>
+      )}
+      {player.isMagnetActive && (
+        <div style={{
+          textAlign: "center",
+          marginTop: 4,
+          fontSize: "clamp(8px, 2vw, 10px)",
+          color: "#CC88FF",
+          letterSpacing: "0.2em",
+          textShadow: "0 0 8px #CC88FF",
+          animation: "pulseBadge 0.6s ease-in-out infinite alternate",
+        }}>
+          🧲 MAGNET ACTIVE
         </div>
       )}
 

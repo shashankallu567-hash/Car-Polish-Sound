@@ -1,4 +1,4 @@
-export type GameState = "splash" | "home" | "playing" | "paused" | "gameover" | "shop" | "leaderboard" | "settings";
+export type GameState = "splash" | "home" | "playing" | "paused" | "gameover" | "shop" | "leaderboard" | "settings" | "profile";
 
 export interface Vector2 {
   x: number;
@@ -24,6 +24,8 @@ export interface Particle {
   maxLife: number;
 }
 
+export type TrafficBehavior = "normal" | "slow" | "aggressive" | "zigzag" | "lanechange";
+
 export interface PlayerCar {
   x: number;
   y: number;
@@ -39,7 +41,11 @@ export interface PlayerCar {
   shieldEndTime: number;
   isSlowMo: boolean;
   slowMoEndTime: number;
+  isMagnetActive: boolean;
+  magnetEndTime: number;
   skinIndex: number;
+  driftOffset: number;
+  smokeTimer: number;
 }
 
 export interface EnemyCar {
@@ -50,8 +56,12 @@ export interface EnemyCar {
   height: number;
   speed: number;
   lane: number;
+  targetLane: number;
   carSrcIndex: number;
   wasNearMissed: boolean;
+  behavior: TrafficBehavior;
+  behaviorTimer: number;
+  zigzagDir: number;
 }
 
 export interface Coin {
@@ -67,9 +77,17 @@ export interface PowerUp {
   id: number;
   x: number;
   y: number;
-  type: "shield" | "slowmo" | "nitro";
+  type: "shield" | "slowmo" | "nitro" | "magnet";
   collected: boolean;
   glowPhase: number;
+}
+
+export interface RainDrop {
+  x: number;
+  y: number;
+  speed: number;
+  length: number;
+  alpha: number;
 }
 
 export interface RoadStripe {
@@ -96,3 +114,18 @@ export interface FloatingText {
   vy: number;
   life: number;
 }
+
+export interface GhostFrame {
+  x: number;
+  y: number;
+  frame: number;
+}
+
+export interface UpgradeLevels {
+  speed: number;
+  handling: number;
+  nitro: number;
+  magnet: number;
+}
+
+export type WeatherMode = "clear" | "rain" | "night";

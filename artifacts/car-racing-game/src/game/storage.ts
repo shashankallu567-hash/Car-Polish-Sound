@@ -1,3 +1,5 @@
+import type { GhostFrame, UpgradeLevels, WeatherMode } from "./types";
+
 const KEY_HIGH_SCORE = "rcg_high_score";
 const KEY_TOTAL_COINS = "rcg_total_coins";
 const KEY_SELECTED_SKIN = "rcg_selected_skin";
@@ -6,18 +8,28 @@ const KEY_ACHIEVEMENTS = "rcg_achievements";
 const KEY_STATS = "rcg_stats";
 const KEY_LAST_DAILY = "rcg_last_daily";
 const KEY_LEADERBOARD = "rcg_leaderboard";
+const KEY_UPGRADES = "rcg_upgrades";
+const KEY_GHOST = "rcg_ghost";
+const KEY_PROFILE = "rcg_profile";
+const KEY_WEATHER = "rcg_weather";
 
 export interface GameStats {
   totalRuns: number;
   totalNitroUses: number;
   totalNearMisses: number;
   totalCoinsCollected: number;
+  totalMagnetCoins: number;
 }
 
 export interface LeaderboardEntry {
   score: number;
   coins: number;
   date: string;
+}
+
+export interface PlayerProfile {
+  username: string;
+  avatar: number;
 }
 
 function safeGet<T>(key: string, fallback: T): T {
@@ -34,6 +46,8 @@ function safeSet(key: string, value: unknown) {
     localStorage.setItem(key, JSON.stringify(value));
   } catch {}
 }
+
+const defaultUpgrades: UpgradeLevels = { speed: 0, handling: 0, nitro: 0, magnet: 0 };
 
 export const storage = {
   getHighScore: () => safeGet<number>(KEY_HIGH_SCORE, 0),
@@ -70,6 +84,7 @@ export const storage = {
       totalNitroUses: 0,
       totalNearMisses: 0,
       totalCoinsCollected: 0,
+      totalMagnetCoins: 0,
     }),
   updateStats: (patch: Partial<GameStats>) => {
     const s = storage.getStats();
@@ -85,4 +100,19 @@ export const storage = {
     const updated = [...lb, entry].sort((a, b) => b.score - a.score).slice(0, 10);
     safeSet(KEY_LEADERBOARD, updated);
   },
+
+  getUpgrades: (): UpgradeLevels => safeGet<UpgradeLevels>(KEY_UPGRADES, defaultUpgrades),
+  setUpgrades: (u: UpgradeLevels) => safeSet(KEY_UPGRADES, u),
+
+  getGhost: (): GhostFrame[] => safeGet<GhostFrame[]>(KEY_GHOST, []),
+  setGhost: (frames: GhostFrame[]) => {
+    const capped = frames.length > 3600 ? frames.slice(-3600) : frames;
+    safeSet(KEY_GHOST, capped);
+  },
+
+  getProfile: (): PlayerProfile => safeGet<PlayerProfile>(KEY_PROFILE, { username: "", avatar: 0 }),
+  setProfile: (p: PlayerProfile) => safeSet(KEY_PROFILE, p),
+
+  getWeather: (): WeatherMode => safeGet<WeatherMode>(KEY_WEATHER, "clear"),
+  setWeather: (w: WeatherMode) => safeSet(KEY_WEATHER, w),
 };

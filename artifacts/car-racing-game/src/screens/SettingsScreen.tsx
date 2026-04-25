@@ -1,5 +1,13 @@
 import { useState } from "react";
 import { audio } from "../game/audio";
+import { storage } from "../game/storage";
+import type { WeatherMode } from "../game/types";
+
+const WEATHER_OPTIONS: { mode: WeatherMode; label: string; icon: string; color: string }[] = [
+  { mode: "clear", label: "CLEAR DAY", icon: "☀️", color: "#FFD700" },
+  { mode: "rain", label: "RAIN", icon: "🌧️", color: "#4488FF" },
+  { mode: "night", label: "NIGHT", icon: "🌙", color: "#8866FF" },
+];
 
 interface Props {
   onBack: () => void;
@@ -8,6 +16,12 @@ interface Props {
 export default function SettingsScreen({ onBack }: Props) {
   const [volume, setVolume] = useState(0.6);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [weather, setWeather] = useState<WeatherMode>(storage.getWeather());
+
+  const handleWeather = (mode: WeatherMode) => {
+    setWeather(mode);
+    storage.setWeather(mode);
+  };
 
   const handleVolume = (v: number) => {
     setVolume(v);
@@ -75,7 +89,43 @@ export default function SettingsScreen({ onBack }: Props) {
         </SettingRow>
 
         <div style={{
-          marginTop: 20,
+          background: "rgba(255,255,255,0.04)",
+          border: "1px solid rgba(255,255,255,0.08)",
+          borderRadius: 8, padding: "14px 16px",
+        }}>
+          <div style={{ fontSize: "clamp(9px, 2.5vw, 12px)", letterSpacing: "0.15em", color: "#aaa", marginBottom: 10 }}>WEATHER MODE</div>
+          <div style={{ display: "flex", gap: 8 }}>
+            {WEATHER_OPTIONS.map(opt => (
+              <button
+                key={opt.mode}
+                onClick={() => handleWeather(opt.mode)}
+                style={{
+                  flex: 1, padding: "10px 4px",
+                  border: `2px solid ${weather === opt.mode ? opt.color : "rgba(255,255,255,0.1)"}`,
+                  borderRadius: 8,
+                  background: weather === opt.mode ? `${opt.color}22` : "transparent",
+                  color: weather === opt.mode ? opt.color : "#666",
+                  fontFamily: "'Orbitron', sans-serif",
+                  fontSize: "clamp(7px, 2vw, 9px)",
+                  fontWeight: 700, letterSpacing: "0.06em",
+                  cursor: "pointer",
+                  transition: "all 0.2s",
+                  display: "flex", flexDirection: "column", alignItems: "center", gap: 4,
+                  boxShadow: weather === opt.mode ? `0 0 10px ${opt.color}44` : "none",
+                }}
+              >
+                <span style={{ fontSize: 18 }}>{opt.icon}</span>
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <div style={{ fontSize: "clamp(7px, 2vw, 9px)", color: "#555", marginTop: 8, textAlign: "center" }}>
+            Weather applies on next game start
+          </div>
+        </div>
+
+        <div style={{
+          marginTop: 4,
           background: "rgba(255,255,255,0.04)",
           border: "1px solid rgba(255,255,255,0.08)",
           borderRadius: 10,

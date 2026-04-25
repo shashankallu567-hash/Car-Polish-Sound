@@ -1,0 +1,146 @@
+Act as a senior game engineer, game designer, UI/UX expert, and monetization strategist.
+
+Build a highly advanced Endless Car Racing Game using HTML5 Canvas + JavaScript with a professional game architecture and polished UI/UX.
+
+This should feel like a Play Store–ready game, not a demo.
+
+🎮 GAME CORE:
+- Endless top-down racing
+- Smooth 60 FPS gameplay
+- Responsive controls (keyboard + touch + tilt simulation)
+- Dynamic difficulty scaling
+
+━━━━━━━━━━━━━━━━━━━━
+🧠 1. ADVANCED GAME ENGINE (IMPORTANT)
+━━━━━━━━━━━━━━━━━━━━
+Design a modular architecture with clear separation:
+
+- Engine Core (Game Loop using requestAnimationFrame)
+- Entity System (player, enemies, coins, effects)
+- Physics System (velocity, acceleration, friction)
+- Collision System (optimized bounding box + spatial partitioning)
+- Spawn Manager (adaptive spawning logic)
+- Difficulty Manager (AI scaling based on player performance)
+
+Use object pooling for performance (reuse cars and coins instead of recreating).
+
+━━━━━━━━━━━━━━━━━━━━
+🚗 2. GAMEPLAY (HIGH DEPTH)
+━━━━━━━━━━━━━━━━━━━━
+- Multi-lane system with lane switching + smooth interpolation
+- Traffic AI:
+  - Different car behaviors (slow, aggressive, zig-zag)
+  - Lane change AI
+- Near-miss mechanic (bonus score if narrowly avoided)
+- Drift mechanic (slight curve movement for advanced feel)
+
+━━━━━━━━━━━━━━━━━━━━
+⚡ 3. POWER SYSTEM
+━━━━━━━━━━━━━━━━━━━━
+- Nitro boost (speed burst with cooldown bar)
+- Shield (absorbs crash)
+- Coin magnet
+- Slow-motion mode (time dilation effect)
+
+━━━━━━━━━━━━━━━━━━━━
+💰 4. ECONOMY + PROGRESSION
+━━━━━━━━━━━━━━━━━━━━
+- Coins collected during gameplay
+- Shop system:
+  - Car skins (different stats)
+  - Upgrades (speed, handling, nitro)
+- Upgrade system with levels
+- Daily rewards (login bonus)
+- Achievement system (missions like “survive 60 sec”)
+
+━━━━━━━━━━━━━━━━━━━━
+🎨 5. UI/UX (TOP PRIORITY)
+━━━━━━━━━━━━━━━━━━━━
+Design a premium UI:
+
+- Neon / cyberpunk style
+- Glassmorphism panels
+- Animated buttons (hover, press effects)
+- Smooth transitions between screens
+
+Screens required:
+- Splash screen (animated logo)
+- Main menu (Play, Shop, Settings)
+- Game HUD:
+  - Score
+  - Coins
+  - Speed meter
+  - Nitro bar
+- Pause overlay
+- Game over screen with stats + replay animation
+
+━━━━━━━━━━━━━━━━━━━━
+🌆 6. GRAPHICS & EFFECTS
+━━━━━━━━━━━━━━━━━━━━
+- Parallax background (multiple layers: road, city, lights)
+- Dynamic road animation (moving lanes)
+- Particle system:
+  - Smoke while moving
+  - Sparks on collision
+- Screen shake on crash
+- Motion blur effect (at high speed)
+
+━━━━━━━━━━━━━━━━━━━━
+🔊 7. AUDIO SYSTEM
+━━━━━━━━━━━━━━━━━━━━
+- Adaptive background music (intensity increases with speed)
+- Engine sound that changes pitch with speed
+- Sound effects (coin, crash, boost)
+- Mute + volume controls
+
+━━━━━━━━━━━━━━━━━━━━
+🌐 8. ONLINE FEATURES (SIMULATED OR REAL)
+━━━━━━━━━━━━━━━━━━━━
+- Leaderboard (local + optional Firebase)
+- Player profile (username + avatar)
+- Save progress (localStorage or cloud)
+
+━━━━━━━━━━━━━━━━━━━━
+⚙️ 9. PERFORMANCE OPTIMIZATION
+━━━━━━━━━━━━━━━━━━━━
+- Maintain stable 60 FPS
+- Use requestAnimationFrame only
+- Use object pooling
+- Minimize DOM updates (Canvas-only rendering)
+- Efficient collision detection (spatial grid or filtering)
+
+━━━━━━━━━━━━━━━━━━━━
+🧩 10. CODE STRUCTURE
+━━━━━━━━━━━━━━━━━━━━
+Organize project:
+
+/src
+  /engine
+  /entities
+  /systems
+  /ui
+  /assets
+  main.js
+
+- Use classes/modules
+- Comment every major system
+- Keep reusable components
+
+━━━━━━━━━━━━━━━━━━━━
+📦 OUTPUT REQUIREMENTS
+━━━━━━━━━━━━━━━━━━━━
+- Full working code
+- Clean folder structure
+- Instructions to run in Replit
+- Explanation of architecture
+- Tips to deploy and scale
+
+━━━━━━━━━━━━━━━━━━━━
+💡 BONUS (MAKE IT STAND OUT)
+━━━━━━━━━━━━━━━━━━━━
+- Add replay system (record last run)
+- Add ghost car (race against best score)
+- Add dynamic weather (rain/night mode)
+- Add camera zoom effect at high speed
+
+Make the game visually stunning, smooth, addictive, and optimized for real users.

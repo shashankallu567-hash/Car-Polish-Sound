@@ -11,6 +11,7 @@ import SettingsScreen from "./screens/SettingsScreen";
 export default function App() {
   const [screen, setScreen] = useState<GameState>("splash");
   const [skinIndex, setSkinIndex] = useState(storage.getSelectedSkin());
+  const [gameKey, setGameKey] = useState(0);
 
   const goHome = useCallback(() => {
     setSkinIndex(storage.getSelectedSkin());
@@ -19,6 +20,7 @@ export default function App() {
 
   const goPlay = useCallback(() => {
     setSkinIndex(storage.getSelectedSkin());
+    setGameKey(k => k + 1);
     setScreen("playing");
   }, []);
 
@@ -50,8 +52,10 @@ export default function App() {
         )}
         {screen === "playing" && (
           <GameCanvas
-            key={skinIndex}
+            key={gameKey}
             skinIndex={skinIndex}
+            upgrades={storage.getUpgrades()}
+            weather={storage.getWeather()}
             onHome={goHome}
           />
         )}
