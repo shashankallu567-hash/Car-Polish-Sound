@@ -1,0 +1,175 @@
+import { useEffect, useState } from "react";
+import { storage } from "../game/storage";
+
+interface Props {
+  onPlay: () => void;
+  onShop: () => void;
+  onLeaderboard: () => void;
+  onSettings: () => void;
+}
+
+export default function HomeScreen({ onPlay, onShop, onLeaderboard, onSettings }: Props) {
+  const [highScore, setHighScore] = useState(0);
+  const [totalCoins, setTotalCoins] = useState(0);
+  const [dailyAvail, setDailyAvail] = useState(false);
+  const [dailyClaimed, setDailyClaimed] = useState(false);
+  const [hovered, setHovered] = useState<string | null>(null);
+
+  useEffect(() => {
+    setHighScore(storage.getHighScore());
+    setTotalCoins(storage.getTotalCoins());
+    const last = storage.getLastDailyReward();
+    const today = new Date().toDateString();
+    setDailyAvail(last !== today);
+  }, []);
+
+  const claimDaily = () => {
+    if (!dailyAvail || dailyClaimed) return;
+    const reward = 50 + Math.floor(Math.random() * 50);
+    storage.addCoins(reward);
+    storage.setLastDailyReward(new Date().toDateString());
+    setTotalCoins(storage.getTotalCoins());
+    setDailyAvail(false);
+    setDailyClaimed(true);
+  };
+
+  const btnStyle = (id: string, primary = false): React.CSSProperties => ({
+    padding: "14px 32px",
+    fontSize: "clamp(12px, 3.5vw, 15px)",
+    fontFamily: "'Orbitron', sans-serif",
+    fontWeight: 700,
+    letterSpacing: "0.1em",
+    border: primary ? "2px solid #FF4500" : "2px solid rgba(0,200,255,0.5)",
+    borderRadius: 8,
+    background: primary
+      ? "linear-gradient(135deg, #FF4500, #FF8C00)"
+      : hovered === id
+        ? "rgba(0,200,255,0.15)"
+        : "rgba(0,200,255,0.07)",
+    color: primary ? "#fff" : "#00CCFF",
+    cursor: "pointer",
+    transition: "all 0.2s ease",
+    transform: hovered === id ? "scale(1.04)" : "scale(1)",
+    boxShadow: primary
+      ? "0 0 20px rgba(255,69,0,0.5)"
+      : hovered === id
+        ? "0 0 16px rgba(0,200,255,0.4)"
+        : "0 0 8px rgba(0,200,255,0.15)",
+    width: "100%",
+    maxWidth: 280,
+    textAlign: "center",
+    userSelect: "none",
+    WebkitTapHighlightColor: "transparent",
+  });
+
+  return (
+    <div style={{
+      width: "100%",
+      height: "100%",
+      background: "linear-gradient(180deg, #0a0a1a 0%, #0d0d2b 100%)",
+      display: "flex",
+      flexDirection: "column",
+      alignItems: "center",
+      fontFamily: "'Orbitron', sans-serif",
+      color: "#fff",
+      overflowY: "auto",
+      paddingBottom: 20,
+    }}>
+      <div style={{
+        marginTop: "clamp(20px, 6vh, 50px)",
+        fontSize: "clamp(26px, 8vw, 48px)",
+        fontWeight: 900,
+        letterSpacing: "0.08em",
+        textAlign: "center",
+        background: "linear-gradient(135deg, #FF4500, #FF8C00, #FFD700)",
+        WebkitBackgroundClip: "text",
+        WebkitTextFillColor: "transparent",
+        filter: "drop-shadow(0 0 12px rgba(255,69,0,0.6))",
+        lineHeight: 1.1,
+      }}>
+        TURBO RUSH
+      </div>
+
+      <div style={{ color: "#00CCFF", fontSize: "clamp(8px, 2.5vw, 11px)", letterSpacing: "0.3em", marginTop: 6, textShadow: "0 0 8px #00CCFF" }}>
+        ENDLESS RACING
+      </div>
+
+      <div style={{
+        margin: "clamp(16px, 4vh, 30px) 0",
+        display: "flex",
+        gap: "clamp(16px, 4vw, 32px)",
+        padding: "12px 24px",
+        background: "rgba(255,255,255,0.04)",
+        borderRadius: 10,
+        border: "1px solid rgba(255,255,255,0.08)",
+      }}>
+        <div style={{ textAlign: "center" }}>
+          <div style={{ fontSize: "clamp(7px, 2vw, 10px)", color: "#888", letterSpacing: "0.2em", marginBottom: 2 }}>BEST SCORE</div>
+          <div style={{ fontSize: "clamp(16px, 5vw, 22px)", fontWeight: 700, color: "#FFD700", textShadow: "0 0 8px rgba(255,215,0,0.5)" }}>
+            {Math.floor(highScore).toLocaleString()}
+          </div>
+        </div>
+        <div style={{ width: 1, background: "rgba(255,255,255,0.1)" }} />
+        <div style={{ textAlign: "center" }}>
+          <div style={{ fontSize: "clamp(7px, 2vw, 10px)", color: "#888", letterSpacing: "0.2em", marginBottom: 2 }}>COINS</div>
+          <div style={{ fontSize: "clamp(16px, 5vw, 22px)", fontWeight: 700, color: "#FFD700", textShadow: "0 0 8px rgba(255,215,0,0.5)" }}>
+            🪙 {totalCoins.toLocaleString()}
+          </div>
+        </div>
+      </div>
+
+      {(dailyAvail || dailyClaimed) && (
+        <button
+          style={{
+            ...btnStyle("daily"),
+            marginBottom: 12,
+            background: dailyClaimed
+              ? "rgba(0,200,100,0.15)"
+              : "linear-gradient(135deg, rgba(255,215,0,0.2), rgba(255,140,0,0.2))",
+            border: `2px solid ${dailyClaimed ? "#00CC66" : "#FFD700"}`,
+            color: dailyClaimed ? "#00CC66" : "#FFD700",
+            boxShadow: `0 0 16px ${dailyClaimed ? "rgba(0,200,100,0.3)" : "rgba(255,215,0,0.4)"}`,
+          }}
+          onClick={claimDaily}
+          onMouseEnter={() => setHovered("daily")}
+          onMouseLeave={() => setHovered(null)}
+        >
+          {dailyClaimed ? "✓ DAILY REWARD CLAIMED!" : "🎁 CLAIM DAILY REWARD"}
+        </button>
+      )}
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 12, width: "100%", alignItems: "center", padding: "0 20px" }}>
+        <button style={btnStyle("play", true)} onClick={onPlay}
+          onMouseEnter={() => setHovered("play")} onMouseLeave={() => setHovered(null)}>
+          ▶ PLAY
+        </button>
+        <button style={btnStyle("shop")} onClick={onShop}
+          onMouseEnter={() => setHovered("shop")} onMouseLeave={() => setHovered(null)}>
+          🛒 SHOP
+        </button>
+        <button style={btnStyle("lb")} onClick={onLeaderboard}
+          onMouseEnter={() => setHovered("lb")} onMouseLeave={() => setHovered(null)}>
+          🏆 LEADERBOARD
+        </button>
+        <button style={btnStyle("settings")} onClick={onSettings}
+          onMouseEnter={() => setHovered("settings")} onMouseLeave={() => setHovered(null)}>
+          ⚙ SETTINGS
+        </button>
+      </div>
+
+      <div style={{
+        marginTop: "auto",
+        paddingTop: 16,
+        fontSize: "clamp(8px, 2vw, 10px)",
+        color: "rgba(255,255,255,0.2)",
+        letterSpacing: "0.15em",
+      }}>
+        TAP / SWIPE / ARROW KEYS
+      </div>
+
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+      `}</style>
+    </div>
+  );
+}

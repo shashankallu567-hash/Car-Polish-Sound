@@ -1,0 +1,104 @@
+Act as a senior game developer, UI/UX designer, and performance engineer.
+
+Build a fully advanced Endless Car Racing Game using HTML5 Canvas + JavaScript (or React if needed). The game must be production-ready, visually modern, and highly optimized.
+
+🎮 GAME CONCEPT:
+- Top-down endless car racing game
+- Player controls a car that dodges traffic
+- Game speed increases over time
+- Collect coins and survive as long as possible
+
+🧠 CORE GAME SYSTEMS:
+
+1. GAME ENGINE
+- Use requestAnimationFrame for smooth 60 FPS loop
+- Separate systems:
+  - Input system (keyboard + touch)
+  - Physics system (speed, acceleration)
+  - Collision detection system
+  - Spawning system (cars, coins)
+  - Difficulty scaling system
+- Use modular architecture (no messy code)
+
+2. GAMEPLAY FEATURES
+- Player car movement (left/right smooth controls)
+- AI traffic cars (random lanes, different speeds)
+- Coin collection system
+- Score based on survival time + coins
+- Progressive difficulty:
+  - Speed increases
+  - Traffic density increases
+- Near-miss bonus scoring
+- Game over on collision
+
+3. ADVANCED MECHANICS
+- Nitro boost (temporary speed boost)
+- Power-ups:
+  - Shield (avoid one crash)
+  - Slow motion
+- Multiple car skins (unlockable)
+
+4. UI/UX DESIGN (IMPORTANT)
+- Modern neon arcade theme
+- Smooth animations and transitions
+- Screens:
+  - Splash screen (logo animation)
+  - Home screen (Play, Settings, Shop)
+  - Game screen (HUD with score, coins, speed)
+  - Pause screen
+  - Game Over screen (stats + restart)
+- Add glowing buttons, gradients, shadows
+- Responsive design (mobile + desktop)
+
+5. GRAPHICS
+- Use Canvas for rendering
+- Add:
+  - Moving road effect (lane animation)
+  - Parallax background (city lights)
+  - Particle effects (smoke, sparks)
+- Smooth car movement (no jitter)
+
+6. AUDIO SYSTEM
+- Background music loop
+- Sound effects:
+  - Engine sound
+  - Coin pickup
+  - Crash sound
+- Volume control
+
+7. DATA STORAGE
+- Save:
+  - High score
+  - Coins
+  - Selected car skin
+- Use localStorage
+
+8. PERFORMANCE OPTIMIZATION
+- Use object pooling for cars and coins
+- Avoid unnecessary redraws
+- Maintain stable FPS
+- Optimize collision checks
+
+9. CODE QUALITY
+- Clean, modular file structure
+- Well-commented code
+- Separate files:
+  - game.js
+  - player.js
+  - enemy.js
+  - ui.js
+  - utils.js
+
+10. BONUS FEATURES
+- Daily reward system
+- Achievement badges
+- Simple leaderboard (local)
+
+📦 OUTPUT REQUIREMENTS:
+- Full working source code
+- Folder structure
+- Step-by-step explanation
+- How to run in Replit
+- How to deploy (web link)
+
+Make the game visually stunning, smooth, and fun to play. Focus heavily on UI polish and performance.

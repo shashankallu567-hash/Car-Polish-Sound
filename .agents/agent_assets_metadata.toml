@@ -1,0 +1,44 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "vusvZtXKFhb7Ym-1HAwue"
+uri = "file://artifacts/car-racing-game/public/assets/car-player.png"
+type = "image"
+title = "player red sports car top down"
+
+[[generated]]
+id = "sZ_YozbWllURFnZ0xbVQZ"
+uri = "file://artifacts/car-racing-game/public/assets/car-enemy-1.png"
+type = "image"
+title = "enemy yellow taxi top down"
+
+[[generated]]
+id = "SpMexcGvcw2xukFTXvOJz"
+uri = "file://artifacts/car-racing-game/public/assets/car-enemy-2.png"
+type = "image"
+title = "enemy blue sedan top down"
+
+[[generated]]
+id = "HxybpYQJSI65-uf11UoSK"
+uri = "file://artifacts/car-racing-game/public/assets/car-enemy-3.png"
+type = "image"
+title = "enemy white SUV top down"
+
+[[generated]]
+id = "dMGxNAy08XY7BRc521Ued"
+uri = "file://artifacts/car-racing-game/public/assets/car-enemy-4.png"
+type = "image"
+title = "enemy police car top down"
+
+[[generated]]
+id = "d2v7k2sVd90J_b0EcU1DR"
+uri = "file://artifacts/car-racing-game/public/assets/car-skin-2.png"
+type = "image"
+title = "skin orange sports car top down"
+
+[[generated]]
+id = "FZeSDZNhcQb0a7wf9JGk3"
+uri = "file://artifacts/car-racing-game/public/assets/car-skin-3.png"
+type = "image"
+title = "skin purple futuristic car top down"
