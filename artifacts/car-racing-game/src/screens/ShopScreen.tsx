@@ -109,10 +109,14 @@ export default function ShopScreen({ onBack }: Props) {
                 boxShadow: isSelected ? "0 0 14px rgba(0,200,255,0.25)" : "none",
                 transition: "all 0.2s",
               }}>
-                <img src={skin.src} alt={skin.name} style={{ width: 40, height: 68, objectFit: "contain", filter: isUnlocked ? "none" : "grayscale(1) opacity(0.4)", transition: "filter 0.3s" }} />
+                <img src={skin.src} alt={skin.name} style={{ width: 40, height: 68, objectFit: "contain", filter: isUnlocked ? (skin.filterHue > 0 ? `hue-rotate(${skin.filterHue}deg) saturate(1.4) brightness(1.1)` : "none") : "grayscale(1) opacity(0.4)", transition: "filter 0.3s" }} />
                 <div style={{ flex: 1 }}>
                   <div style={{ fontSize: "clamp(11px, 3.5vw, 14px)", fontWeight: 700, letterSpacing: "0.08em" }}>{skin.name}</div>
-                  {skin.speedBonus > 0 && <div style={{ fontSize: "clamp(7px, 2vw, 9px)", color: "#88FF88", marginTop: 2 }}>+{skin.speedBonus} Speed</div>}
+                  <div style={{ fontSize: "clamp(7px, 2vw, 9px)", color: "#AADDFF", marginTop: 1 }}>{skin.desc}</div>
+                  <div style={{ display: "flex", gap: 6, marginTop: 3 }}>
+                    <span style={{ fontSize: "clamp(6px, 1.8vw, 8px)", color: "#FF8844" }}>⚡ {(skin.speedMult * 100).toFixed(0)}%</span>
+                    <span style={{ fontSize: "clamp(6px, 1.8vw, 8px)", color: "#44FFAA" }}>🔧 {(skin.handlingMult * 100).toFixed(0)}%</span>
+                  </div>
                   {skin.cost === 0
                     ? <div style={{ fontSize: "clamp(7px, 2vw, 9px)", color: "#00CC66", marginTop: 2 }}>FREE STARTER</div>
                     : isUnlocked

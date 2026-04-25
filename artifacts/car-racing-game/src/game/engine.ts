@@ -7,7 +7,7 @@ import {
   SHIELD_DURATION, SLOWMO_DURATION, SLOWMO_FACTOR,
   MAGNET_DURATION, MAGNET_RADIUS,
   RAIN_DROP_COUNT,
-  ENEMY_CAR_SRCS, UPGRADES
+  ENEMY_CAR_SRCS, UPGRADES, CAR_SKINS
 } from "./constants";
 import type {
   PlayerCar, EnemyCar, Coin, PowerUp, Particle, RoadStripe,
@@ -205,14 +205,18 @@ export function tickEngine(state: EngineState, dt: number): EngineState {
   }
 
   const upgrades = s.upgrades;
-  const speedBonus = UPGRADES.speed.bonuses[upgrades.speed - 1] ?? 0;
-  const handlingBonus = UPGRADES.handling.bonuses[upgrades.handling - 1] ?? 0;
+  const upgradeSpeedBonus = UPGRADES.speed.bonuses[upgrades.speed - 1] ?? 0;
+  const upgradeHandlingBonus = UPGRADES.handling.bonuses[upgrades.handling - 1] ?? 0;
   const nitroDurationBonus = UPGRADES.nitro.bonuses[upgrades.nitro - 1] ?? 0;
   const magnetRangeBonus = UPGRADES.magnet.bonuses[upgrades.magnet - 1] ?? 0;
   const effectiveMagnetRadius = MAGNET_RADIUS + magnetRangeBonus;
 
+  const car = CAR_SKINS[s.player.skinIndex] ?? CAR_SKINS[0];
+  const carSpeedMult = car.speedMult;
+  const carHandlingBonus = (car.handlingMult - 1) * 0.12;
+
   const speedMultiplier = s.player.isNitroActive ? NITRO_SPEED_MULTIPLIER : 1;
-  s.gameSpeed = Math.min(MAX_SPEED + speedBonus, s.gameSpeed + SPEED_INCREMENT);
+  s.gameSpeed = Math.min((MAX_SPEED + upgradeSpeedBonus) * carSpeedMult, s.gameSpeed + SPEED_INCREMENT * carSpeedMult);
   const effectiveSpeed = s.gameSpeed * speedMultiplier * slowFactor;
 
   s.stats = {
@@ -228,7 +232,7 @@ export function tickEngine(state: EngineState, dt: number): EngineState {
     y: (stripe.y + effectiveSpeed * 2 + GAME_HEIGHT + 40) % (GAME_HEIGHT + 40) - 40,
   }));
 
-  const lerpRate = 0.16 + handlingBonus;
+  const lerpRate = 0.16 + upgradeHandlingBonus + carHandlingBonus;
   const prevX = s.player.x;
   const newX = s.player.x + (s.player.targetX - s.player.x) * lerpRate;
   const drift = (newX - prevX) * 0.3;

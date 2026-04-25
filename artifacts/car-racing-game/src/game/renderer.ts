@@ -1,6 +1,7 @@
 import {
   GAME_WIDTH, GAME_HEIGHT, ROAD_X, ROAD_WIDTH, LANE_COUNT, LANE_WIDTH,
-  COIN_RADIUS, CAR_SKINS, ENEMY_CAR_SRCS, PLAYER_WIDTH, PLAYER_HEIGHT
+  COIN_RADIUS, CAR_SKINS, ENEMY_CAR_SRCS, PLAYER_WIDTH, PLAYER_HEIGHT,
+  MAX_SPEED
 } from "./constants";
 import type { EngineState } from "./engine";
 
@@ -346,6 +347,10 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: EngineState) {
     if (player.isNitroActive) {
       ctx.shadowColor = "#FF6600";
       ctx.shadowBlur = 24;
+    }
+    const skin = CAR_SKINS[player.skinIndex];
+    if (skin && skin.filterHue > 0) {
+      ctx.filter = `hue-rotate(${skin.filterHue}deg) saturate(1.4) brightness(1.1)`;
     }
     ctx.drawImage(img, -player.width / 2, -player.height / 2, player.width, player.height);
     ctx.restore();

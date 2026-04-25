@@ -39,9 +39,11 @@ export const PARTICLE_COUNT = 20;
 export const RAIN_DROP_COUNT = 80;
 
 export const CAR_SKINS = [
-  { id: 0, name: "Crimson", src: "/assets/car-player.png", cost: 0, speedBonus: 0, handlingBonus: 0 },
-  { id: 1, name: "Inferno", src: "/assets/car-skin-2.png", cost: 200, speedBonus: 0.5, handlingBonus: 0 },
-  { id: 2, name: "Phantom", src: "/assets/car-skin-3.png", cost: 500, speedBonus: 0.5, handlingBonus: 0.05 },
+  { id: 0, name: "Crimson",  src: "/assets/car-player.png",  cost: 0,    speedMult: 1.0, handlingMult: 1.0, filterHue: 0,   desc: "Starter ride" },
+  { id: 1, name: "Inferno",  src: "/assets/car-skin-2.png",  cost: 200,  speedMult: 1.2, handlingMult: 1.1, filterHue: 0,   desc: "+20% speed" },
+  { id: 2, name: "Phantom",  src: "/assets/car-skin-3.png",  cost: 500,  speedMult: 1.3, handlingMult: 1.2, filterHue: 0,   desc: "+30% speed, better grip" },
+  { id: 3, name: "NeonX",    src: "/assets/car-player.png",  cost: 800,  speedMult: 1.5, handlingMult: 1.3, filterHue: 180, desc: "+50% speed, sharp turns" },
+  { id: 4, name: "ShadowGT", src: "/assets/car-skin-2.png",  cost: 1200, speedMult: 1.7, handlingMult: 1.4, filterHue: 270, desc: "Top speed, max control" },
 ];
 
 export const ENEMY_CAR_SRCS = [
