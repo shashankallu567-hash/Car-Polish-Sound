@@ -50,7 +50,7 @@ export function renderGame(
   drawRoad(ctx, state);
   drawCoins(ctx, state);
   drawPowerUps(ctx, state);
-  drawGhost(ctx, ghostFrames, ghostAlpha, state.frameCount);
+  drawGhost(ctx, ghostFrames, ghostAlpha, state.frameCount, CAR_SKINS[state.player.skinIndex]?.src ?? CAR_SKINS[0].src);
   drawEnemies(ctx, state);
   drawPlayer(ctx, state);
   drawParticles(ctx, state);
@@ -238,24 +238,27 @@ function drawGhost(
   ctx: CanvasRenderingContext2D,
   ghostFrames: { x: number; y: number; frame: number }[],
   alpha: number,
-  currentFrame: number
+  currentFrame: number,
+  playerSrc: string
 ) {
   if (!ghostFrames.length || alpha <= 0) return;
   const targetFrame = ghostFrames.find(f => f.frame >= currentFrame);
   if (!targetFrame) return;
 
+  const img = loadImage(playerSrc);
   ctx.save();
-  ctx.globalAlpha = alpha * 0.35;
-  ctx.fillStyle = "#00FFFF";
+  ctx.globalAlpha = alpha * 0.32;
   ctx.shadowColor = "#00FFFF";
-  ctx.shadowBlur = 12;
-  ctx.beginPath();
-  ctx.roundRect(targetFrame.x, targetFrame.y, PLAYER_WIDTH, PLAYER_HEIGHT, 6);
-  ctx.fill();
-  ctx.globalAlpha = alpha * 0.6;
-  ctx.strokeStyle = "#00FFFF";
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  ctx.shadowBlur = 10;
+  if (img.complete && img.naturalWidth > 0) {
+    ctx.drawImage(img, targetFrame.x, targetFrame.y, PLAYER_WIDTH, PLAYER_HEIGHT);
+  } else {
+    ctx.strokeStyle = "#00FFFF";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(targetFrame.x, targetFrame.y, PLAYER_WIDTH, PLAYER_HEIGHT, 6);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
