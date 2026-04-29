@@ -84,10 +84,15 @@ export default function GameCanvas({ skinIndex, upgrades, weather, onHome }: Pro
       storage.setGhost(stateRef.current.ghostFrames);
     }
 
+    const profile = storage.getProfile();
     const entry: LeaderboardEntry = {
       score,
       coins,
       date: new Date().toLocaleDateString(),
+      playerName: profile.username || "You",
+      flag: "🎮",
+      carId: skinIndex,
+      isPlayer: true,
     };
     storage.addLeaderboardEntry(entry);
 
