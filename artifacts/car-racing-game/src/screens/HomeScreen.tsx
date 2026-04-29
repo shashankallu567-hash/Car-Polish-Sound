@@ -2,13 +2,14 @@ import { useEffect, useState } from "react";
 import { storage } from "../game/storage";
 
 interface Props {
+  username?: string;
   onPlay: () => void;
   onShop: () => void;
   onLeaderboard: () => void;
   onSettings: () => void;
 }
 
-export default function HomeScreen({ onPlay, onShop, onLeaderboard, onSettings }: Props) {
+export default function HomeScreen({ username, onPlay, onShop, onLeaderboard, onSettings }: Props) {
   const [highScore, setHighScore] = useState(0);
   const [totalCoins, setTotalCoins] = useState(0);
   const [dailyAvail, setDailyAvail] = useState(false);
@@ -93,6 +94,22 @@ export default function HomeScreen({ onPlay, onShop, onLeaderboard, onSettings }
       <div style={{ color: "#00CCFF", fontSize: "clamp(8px, 2.5vw, 11px)", letterSpacing: "0.3em", marginTop: 6, textShadow: "0 0 8px #00CCFF" }}>
         ENDLESS RACING
       </div>
+
+      {username && (
+        <div style={{
+          marginTop: 10,
+          fontSize: "clamp(8px, 2.2vw, 10px)",
+          color: "#FF8844",
+          letterSpacing: "0.15em",
+          background: "rgba(255,100,0,0.08)",
+          border: "1px solid rgba(255,100,0,0.2)",
+          borderRadius: 20,
+          padding: "4px 14px",
+          textShadow: "0 0 6px rgba(255,100,0,0.4)",
+        }}>
+          👤 {username.toUpperCase()}
+        </div>
+      )}
 
       <div style={{
         margin: "clamp(16px, 4vh, 30px) 0",

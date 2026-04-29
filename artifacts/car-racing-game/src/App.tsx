@@ -2,16 +2,35 @@ import { useState, useCallback } from "react";
 import type { GameState } from "./game/types";
 import { storage } from "./game/storage";
 import SplashScreen from "./screens/SplashScreen";
+import LoginScreen from "./screens/LoginScreen";
 import HomeScreen from "./screens/HomeScreen";
 import GameCanvas from "./screens/GameCanvas";
 import ShopScreen from "./screens/ShopScreen";
 import LeaderboardScreen from "./screens/LeaderboardScreen";
 import SettingsScreen from "./screens/SettingsScreen";
 
+type AppScreen = GameState | "login";
+
 export default function App() {
-  const [screen, setScreen] = useState<GameState>("splash");
+  const [screen, setScreen] = useState<AppScreen>("splash");
   const [skinIndex, setSkinIndex] = useState(storage.getSelectedSkin());
   const [gameKey, setGameKey] = useState(0);
+  const [username, setUsername] = useState(storage.getProfile().username);
+
+  const afterSplash = useCallback(() => {
+    const saved = storage.getProfile().username;
+    if (saved && saved.trim().length >= 2) {
+      setUsername(saved);
+      setScreen("home");
+    } else {
+      setScreen("login");
+    }
+  }, []);
+
+  const handleLogin = useCallback((name: string) => {
+    setUsername(name);
+    setScreen("home");
+  }, []);
 
   const goHome = useCallback(() => {
     setSkinIndex(storage.getSelectedSkin());
@@ -41,9 +60,11 @@ export default function App() {
         overflow: "hidden",
         background: "#0a0a1a",
       }}>
-        {screen === "splash" && <SplashScreen onDone={() => setScreen("home")} />}
+        {screen === "splash" && <SplashScreen onDone={afterSplash} />}
+        {screen === "login" && <LoginScreen onLogin={handleLogin} />}
         {screen === "home" && (
           <HomeScreen
+            username={username}
             onPlay={goPlay}
             onShop={() => setScreen("shop")}
             onLeaderboard={() => setScreen("leaderboard")}
