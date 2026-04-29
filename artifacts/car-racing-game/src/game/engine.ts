@@ -114,6 +114,9 @@ export interface EngineState {
   ghostFrames: GhostFrame[];
   upgrades: UpgradeLevels;
   magnetCoinsThisRun: number;
+  comboCount: number;
+  comboMultiplier: number;
+  comboTimer: number;
 }
 
 export function createInitialState(
@@ -179,6 +182,9 @@ export function createInitialState(
     ghostFrames: [],
     upgrades,
     magnetCoinsThisRun: 0,
+    comboCount: 0,
+    comboMultiplier: 1,
+    comboTimer: 0,
   };
 }
 
@@ -202,6 +208,14 @@ export function tickEngine(state: EngineState, dt: number): EngineState {
   }
   if (s.player.isMagnetActive && s.player.magnetEndTime <= now) {
     s.player = { ...s.player, isMagnetActive: false };
+  }
+
+  if (s.comboTimer > 0) {
+    s.comboTimer = Math.max(0, s.comboTimer - dt);
+    if (s.comboTimer === 0 && s.comboCount > 0) {
+      s.comboCount = 0;
+      s.comboMultiplier = 1;
+    }
   }
 
   const upgrades = s.upgrades;
@@ -398,14 +412,16 @@ export function tickEngine(state: EngineState, dt: number): EngineState {
       if (s.player.isMagnetActive) magnetCoinsDelta++;
       audio.playCoin();
       newParticles.push(...createParticles(c.x, c.y, 8, ["#FFD700", "#FFC107", "#FFEC6E"], 3));
-      newFloatTexts.push({ id: uid(), x: c.x, y: c.y, text: `+${COIN_SCORE}`, color: "#FFD700", alpha: 1, vy: -2, life: 1 });
+      const coinScore = COIN_SCORE * s.comboMultiplier;
+      const scoreLabel = s.comboMultiplier > 1 ? `+${coinScore} ×${s.comboMultiplier}` : `+${COIN_SCORE}`;
+      newFloatTexts.push({ id: uid(), x: c.x, y: c.y, text: scoreLabel, color: s.comboMultiplier > 1 ? "#FF6600" : "#FFD700", alpha: 1, vy: -2, life: 1 });
       return { ...c, collected: true };
     }
     return c;
   });
 
   if (coinsCollected > 0) {
-    s.stats = { ...s.stats, coins: s.stats.coins + coinsCollected, score: s.stats.score + coinsCollected * COIN_SCORE };
+    s.stats = { ...s.stats, coins: s.stats.coins + coinsCollected, score: s.stats.score + coinsCollected * COIN_SCORE * s.comboMultiplier };
     s.magnetCoinsThisRun += magnetCoinsDelta;
   }
 
@@ -461,8 +477,18 @@ export function tickEngine(state: EngineState, dt: number): EngineState {
         const innerH = (ph + e.height) / 2 + 4;
         if (!(distX < innerW && distY < innerH)) {
           audio.playNearMiss();
-          s.stats = { ...s.stats, nearMisses: s.stats.nearMisses + 1, score: s.stats.score + NEAR_MISS_BONUS };
-          newFloatTexts.push({ id: uid(), x: pcx, y: py - 10, text: `NEAR MISS! +${NEAR_MISS_BONUS}`, color: "#FF4500", alpha: 1, vy: -1.5, life: 1.4 });
+          const newCombo = Math.min(s.comboCount + 1, 4);
+          const newMult = newCombo + 1;
+          const comboChanged = newMult !== s.comboMultiplier;
+          s.comboCount = newCombo;
+          s.comboMultiplier = newMult;
+          s.comboTimer = 3500;
+          const nearMissScore = NEAR_MISS_BONUS * newMult;
+          s.stats = { ...s.stats, nearMisses: s.stats.nearMisses + 1, score: s.stats.score + nearMissScore };
+          if (comboChanged) {
+            newFloatTexts.push({ id: uid(), x: pcx, y: py - 28, text: `×${newMult} COMBO!`, color: "#FF6600", alpha: 1, vy: -2, life: 1.6 });
+          }
+          newFloatTexts.push({ id: uid(), x: pcx, y: py - 10, text: `NEAR MISS! +${nearMissScore}`, color: "#FF4500", alpha: 1, vy: -1.5, life: 1.4 });
           return { ...e, wasNearMissed: true };
         }
       }
@@ -476,6 +502,9 @@ export function tickEngine(state: EngineState, dt: number): EngineState {
     newParticles.push(...createParticles(px + pw / 2, py + ph / 2, 15, ["#888888", "#AAAAAA", "#666666"], 4));
     s.screenShake = 20;
     s.screenShakeTimer = 600;
+    s.comboCount = 0;
+    s.comboMultiplier = 1;
+    s.comboTimer = 0;
     s.isGameOver = true;
   }
 

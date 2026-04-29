@@ -159,6 +159,44 @@ export default function HUD({ state, onPause, onNitro, isMobile }: Props) {
         </div>
       )}
 
+      {state.comboMultiplier > 1 && (
+        <div style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 6,
+          marginTop: 5,
+        }}>
+          <div style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            background: "rgba(255,80,0,0.15)",
+            border: `2px solid rgba(255,${state.comboMultiplier >= 4 ? 215 : 100},0,0.7)`,
+            borderRadius: 20,
+            padding: "3px 14px",
+            boxShadow: `0 0 ${12 + state.comboMultiplier * 4}px rgba(255,80,0,0.5)`,
+            animation: "pulseBadge 0.4s ease-in-out infinite alternate",
+          }}>
+            <span style={{ fontSize: "clamp(10px, 3vw, 14px)" }}>
+              {state.comboMultiplier >= 5 ? "🔥" : state.comboMultiplier >= 3 ? "⚡" : "💥"}
+            </span>
+            <span style={{
+              fontSize: "clamp(9px, 2.5vw, 13px)",
+              fontWeight: 900,
+              color: state.comboMultiplier >= 5 ? "#FFD700" : state.comboMultiplier >= 3 ? "#FF8C00" : "#FF4500",
+              letterSpacing: "0.15em",
+              textShadow: `0 0 10px currentColor`,
+            }}>
+              ×{state.comboMultiplier} COMBO
+            </span>
+            <span style={{ fontSize: "clamp(7px, 1.8vw, 9px)", color: "rgba(255,255,255,0.4)", letterSpacing: "0.08em" }}>
+              {["", "▮▯▯▯", "▮▮▯▯", "▮▮▮▯", "▮▮▮▮"][state.comboMultiplier - 1] ?? "▮▮▮▮"}
+            </span>
+          </div>
+        </div>
+      )}
+
       {isMobile && (
         <div style={{
           position: "absolute",
