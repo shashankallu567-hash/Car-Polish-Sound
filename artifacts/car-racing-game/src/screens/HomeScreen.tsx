@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { storage } from "../game/storage";
+import { getTodaysChallenge } from "../game/constants";
 
 interface Props {
   username?: string;
@@ -15,6 +16,9 @@ export default function HomeScreen({ username, onPlay, onShop, onLeaderboard, on
   const [dailyAvail, setDailyAvail] = useState(false);
   const [dailyClaimed, setDailyClaimed] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
+  const [challengeDone, setChallengeDone] = useState(false);
+
+  const todaysChallenge = getTodaysChallenge();
 
   useEffect(() => {
     setHighScore(storage.getHighScore());
@@ -22,6 +26,8 @@ export default function HomeScreen({ username, onPlay, onShop, onLeaderboard, on
     const last = storage.getLastDailyReward();
     const today = new Date().toDateString();
     setDailyAvail(last !== today);
+    const chalState = storage.getDailyChallengeState();
+    setChallengeDone(chalState.date === today && chalState.completed);
   }, []);
 
   const claimDaily = () => {
@@ -131,6 +137,58 @@ export default function HomeScreen({ username, onPlay, onShop, onLeaderboard, on
           <div style={{ fontSize: "clamp(7px, 2vw, 10px)", color: "#888", letterSpacing: "0.2em", marginBottom: 2 }}>COINS</div>
           <div style={{ fontSize: "clamp(16px, 5vw, 22px)", fontWeight: 700, color: "#FFD700", textShadow: "0 0 8px rgba(255,215,0,0.5)" }}>
             🪙 {totalCoins.toLocaleString()}
+          </div>
+        </div>
+      </div>
+
+      <div style={{
+        width: "100%", maxWidth: 280, marginBottom: 10,
+        background: challengeDone
+          ? "rgba(0,200,100,0.08)"
+          : "rgba(255,180,0,0.06)",
+        border: `1.5px solid ${challengeDone ? "rgba(0,200,100,0.4)" : "rgba(255,180,0,0.35)"}`,
+        borderRadius: 12,
+        padding: "10px 14px",
+        boxShadow: challengeDone
+          ? "0 0 14px rgba(0,200,100,0.15)"
+          : "0 0 14px rgba(255,180,0,0.12)",
+      }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
+          <div style={{
+            fontSize: "clamp(7px, 2vw, 9px)", letterSpacing: "0.18em",
+            color: challengeDone ? "#00CC66" : "#FFB300",
+            fontWeight: 700,
+          }}>
+            {challengeDone ? "✓ CHALLENGE COMPLETE" : "📅 DAILY CHALLENGE"}
+          </div>
+          <div style={{
+            fontSize: "clamp(7px, 2vw, 9px)",
+            color: challengeDone ? "#00CC66" : "#FFD700",
+            letterSpacing: "0.1em",
+            background: challengeDone ? "rgba(0,200,100,0.15)" : "rgba(255,215,0,0.15)",
+            border: `1px solid ${challengeDone ? "rgba(0,200,100,0.3)" : "rgba(255,215,0,0.3)"}`,
+            borderRadius: 20,
+            padding: "2px 8px",
+          }}>
+            +{todaysChallenge.reward} 🪙
+          </div>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <span style={{ fontSize: "clamp(18px, 5vw, 22px)" }}>{todaysChallenge.icon}</span>
+          <div>
+            <div style={{
+              fontSize: "clamp(9px, 2.8vw, 12px)", fontWeight: 700,
+              color: challengeDone ? "#00DD77" : "#fff",
+              letterSpacing: "0.06em",
+            }}>
+              {todaysChallenge.title}
+            </div>
+            <div style={{
+              fontSize: "clamp(7px, 2vw, 9px)",
+              color: challengeDone ? "rgba(0,200,100,0.7)" : "rgba(255,255,255,0.5)",
+            }}>
+              {todaysChallenge.desc}
+            </div>
           </div>
         </div>
       </div>

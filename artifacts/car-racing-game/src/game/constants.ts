@@ -100,3 +100,37 @@ export const ACHIEVEMENTS = [
 ];
 
 export const WEATHER_MODES = ["clear", "rain", "night"] as const;
+
+export interface DailyChallenge {
+  id: string;
+  icon: string;
+  title: string;
+  desc: string;
+  type: "coins" | "nearmisses" | "survive" | "nitro" | "combo" | "score";
+  target: number;
+  reward: number;
+}
+
+export const DAILY_CHALLENGES: DailyChallenge[] = [
+  { id: "dc_coins_10",   icon: "🪙", title: "Warm-Up",       desc: "Collect 10 coins in one run",       type: "coins",      target: 10,   reward: 60  },
+  { id: "dc_nm_3",       icon: "😈", title: "Daredevil",     desc: "Get 3 near-misses in one run",      type: "nearmisses", target: 3,    reward: 80  },
+  { id: "dc_survive_30", icon: "⏱",  title: "Quick Dash",    desc: "Survive for 30 seconds",            type: "survive",    target: 30,   reward: 70  },
+  { id: "dc_nitro_3",    icon: "🚀", title: "Nitro Fever",   desc: "Use nitro 3 times in one run",      type: "nitro",      target: 3,    reward: 90  },
+  { id: "dc_combo3",     icon: "🔥", title: "Combo King",    desc: "Reach ×3 combo in one run",         type: "combo",      target: 3,    reward: 100 },
+  { id: "dc_score_1000", icon: "⭐", title: "High Scorer",   desc: "Score 1,000 points",                type: "score",      target: 1000, reward: 150 },
+  { id: "dc_coins_25",   icon: "💰", title: "Gold Harvest",  desc: "Collect 25 coins in one run",       type: "coins",      target: 25,   reward: 160 },
+  { id: "dc_nm_5",       icon: "💥", title: "Edge Walker",   desc: "Get 5 near-misses in one run",      type: "nearmisses", target: 5,    reward: 130 },
+  { id: "dc_survive_60", icon: "🎯", title: "Survivor",      desc: "Survive for 60 seconds",            type: "survive",    target: 60,   reward: 180 },
+  { id: "dc_nitro_5",    icon: "⚡", title: "Rocket Rider",  desc: "Use nitro 5 times in one run",      type: "nitro",      target: 5,    reward: 175 },
+  { id: "dc_combo5",     icon: "👑", title: "Combo Master",  desc: "Reach ×5 combo in one run",         type: "combo",      target: 5,    reward: 250 },
+  { id: "dc_score_3000", icon: "🏆", title: "Score Legend",  desc: "Score 3,000 points",                type: "score",      target: 3000, reward: 300 },
+  { id: "dc_coins_15",   icon: "🌟", title: "Coin Rush",     desc: "Collect 15 coins in one run",       type: "coins",      target: 15,   reward: 100 },
+  { id: "dc_survive_90", icon: "💎", title: "Iron Grip",     desc: "Survive for 90 seconds",            type: "survive",    target: 90,   reward: 220 },
+];
+
+export function getTodaysChallenge(): DailyChallenge {
+  const dayOfYear = Math.floor(
+    (Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000
+  );
+  return DAILY_CHALLENGES[dayOfYear % DAILY_CHALLENGES.length];
+}

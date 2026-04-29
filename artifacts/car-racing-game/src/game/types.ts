@@ -115,12 +115,6 @@ export interface FloatingText {
   life: number;
 }
 
-export interface GhostFrame {
-  x: number;
-  y: number;
-  frame: number;
-}
-
 export interface UpgradeLevels {
   speed: number;
   handling: number;

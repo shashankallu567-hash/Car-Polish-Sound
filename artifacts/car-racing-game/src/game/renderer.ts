@@ -20,13 +20,9 @@ export function preloadImages() {
   ENEMY_CAR_SRCS.forEach(s => loadImage(s));
 }
 
-let ghostCanvas: OffscreenCanvas | null = null;
-
 export function renderGame(
   ctx: CanvasRenderingContext2D,
   state: EngineState,
-  ghostFrames: { x: number; y: number; frame: number }[],
-  ghostAlpha: number,
   _timeMs: number
 ) {
   const { screenShake, gameSpeed } = state;
@@ -50,7 +46,6 @@ export function renderGame(
   drawRoad(ctx, state);
   drawCoins(ctx, state);
   drawPowerUps(ctx, state);
-  drawGhost(ctx, ghostFrames, ghostAlpha, state.frameCount, CAR_SKINS[state.player.skinIndex]?.src ?? CAR_SKINS[0].src);
   drawEnemies(ctx, state);
   drawPlayer(ctx, state);
   drawParticles(ctx, state);
@@ -232,34 +227,6 @@ function drawPowerUps(ctx: CanvasRenderingContext2D, state: EngineState) {
     ctx.fillText(iconMap[p.type] || "?", p.x, p.y);
     ctx.restore();
   }
-}
-
-function drawGhost(
-  ctx: CanvasRenderingContext2D,
-  ghostFrames: { x: number; y: number; frame: number }[],
-  alpha: number,
-  currentFrame: number,
-  playerSrc: string
-) {
-  if (!ghostFrames.length || alpha <= 0) return;
-  const targetFrame = ghostFrames.find(f => f.frame >= currentFrame);
-  if (!targetFrame) return;
-
-  const img = loadImage(playerSrc);
-  ctx.save();
-  ctx.globalAlpha = alpha * 0.32;
-  ctx.shadowColor = "#00FFFF";
-  ctx.shadowBlur = 10;
-  if (img.complete && img.naturalWidth > 0) {
-    ctx.drawImage(img, targetFrame.x, targetFrame.y, PLAYER_WIDTH, PLAYER_HEIGHT);
-  } else {
-    ctx.strokeStyle = "#00FFFF";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(targetFrame.x, targetFrame.y, PLAYER_WIDTH, PLAYER_HEIGHT, 6);
-    ctx.stroke();
-  }
-  ctx.restore();
 }
 
 function drawEnemies(ctx: CanvasRenderingContext2D, state: EngineState) {

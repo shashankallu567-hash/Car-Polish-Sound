@@ -11,7 +11,7 @@ import {
 } from "./constants";
 import type {
   PlayerCar, EnemyCar, Coin, PowerUp, Particle, RoadStripe,
-  GameStats, FloatingText, RainDrop, GhostFrame, UpgradeLevels, WeatherMode, TrafficBehavior
+  GameStats, FloatingText, RainDrop, UpgradeLevels, WeatherMode, TrafficBehavior
 } from "./types";
 import { audio } from "./audio";
 
@@ -111,7 +111,6 @@ export interface EngineState {
   screenShake: number;
   screenShakeTimer: number;
   weather: WeatherMode;
-  ghostFrames: GhostFrame[];
   upgrades: UpgradeLevels;
   magnetCoinsThisRun: number;
   comboCount: number;
@@ -179,7 +178,6 @@ export function createInitialState(
     screenShake: 0,
     screenShakeTimer: 0,
     weather,
-    ghostFrames: [],
     upgrades,
     magnetCoinsThisRun: 0,
     comboCount: 0,
@@ -579,10 +577,6 @@ export function tickEngine(state: EngineState, dt: number): EngineState {
   if (s.screenShakeTimer > 0) {
     s.screenShakeTimer -= dt;
     s.screenShake = Math.max(0, s.screenShake * 0.88);
-  }
-
-  if (s.frameCount % 2 === 0 && s.ghostFrames.length < 3600) {
-    s.ghostFrames = [...s.ghostFrames, { x: s.player.x, y: s.player.y, frame: s.frameCount }];
   }
 
   return s;

@@ -1,4 +1,4 @@
-import type { GhostFrame, UpgradeLevels, WeatherMode } from "./types";
+import type { UpgradeLevels, WeatherMode } from "./types";
 
 const KEY_HIGH_SCORE = "rcg_high_score";
 const KEY_TOTAL_COINS = "rcg_total_coins";
@@ -9,8 +9,8 @@ const KEY_STATS = "rcg_stats";
 const KEY_LAST_DAILY = "rcg_last_daily";
 const KEY_LEADERBOARD = "rcg_leaderboard";
 const KEY_UPGRADES = "rcg_upgrades";
-const KEY_GHOST = "rcg_ghost";
 const KEY_PROFILE = "rcg_profile";
+const KEY_DAILY_CHALLENGE = "rcg_daily_challenge";
 const KEY_WEATHER = "rcg_weather";
 
 export interface GameStats {
@@ -145,11 +145,10 @@ export const storage = {
   getUpgrades: (): UpgradeLevels => safeGet<UpgradeLevels>(KEY_UPGRADES, defaultUpgrades),
   setUpgrades: (u: UpgradeLevels) => safeSet(KEY_UPGRADES, u),
 
-  getGhost: (): GhostFrame[] => safeGet<GhostFrame[]>(KEY_GHOST, []),
-  setGhost: (frames: GhostFrame[]) => {
-    const capped = frames.length > 3600 ? frames.slice(-3600) : frames;
-    safeSet(KEY_GHOST, capped);
-  },
+  getDailyChallengeState: (): { date: string; completed: boolean } =>
+    safeGet(KEY_DAILY_CHALLENGE, { date: "", completed: false }),
+  setDailyChallengeState: (state: { date: string; completed: boolean }) =>
+    safeSet(KEY_DAILY_CHALLENGE, state),
 
   getProfile: (): PlayerProfile => safeGet<PlayerProfile>(KEY_PROFILE, { username: "", avatar: 0 }),
   setProfile: (p: PlayerProfile) => safeSet(KEY_PROFILE, p),

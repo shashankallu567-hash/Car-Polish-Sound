@@ -13,7 +13,8 @@ import PauseScreen from "./PauseScreen";
 import GameOverScreen from "./GameOverScreen";
 import { storage, type LeaderboardEntry } from "../game/storage";
 import { ACHIEVEMENTS } from "../game/constants";
-import type { UpgradeLevels, WeatherMode, GhostFrame } from "../game/types";
+import type { UpgradeLevels, WeatherMode } from "../game/types";
+import { getTodaysChallenge } from "../game/constants";
 
 interface Props {
   skinIndex: number;
@@ -31,7 +32,6 @@ export default function GameCanvas({ skinIndex, upgrades, weather, onHome }: Pro
   const lastTimeRef = useRef<number>(0);
   const newAchievementsRef = useRef<string[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
-  const ghostFramesRef = useRef<GhostFrame[]>(storage.getGhost());
   const [, setTick] = useState(0);
   const forceUpdate = useCallback(() => setTick(t => t + 1), []);
 
@@ -81,7 +81,6 @@ export default function GameCanvas({ skinIndex, upgrades, weather, onHome }: Pro
     const prevHigh = storage.getHighScore();
     if (score > prevHigh) {
       storage.setHighScore(score);
-      storage.setGhost(stateRef.current.ghostFrames);
     }
 
     const profile = storage.getProfile();
@@ -105,8 +104,6 @@ export default function GameCanvas({ skinIndex, upgrades, weather, onHome }: Pro
       totalMagnetCoins: (prevStats.totalMagnetCoins || 0) + stateRef.current.magnetCoinsThisRun,
     });
 
-    ghostFramesRef.current = storage.getGhost();
-
     const newAch: string[] = [];
     const updatedStats = storage.getStats();
     const check = (id: string, cond: boolean) => {
@@ -125,6 +122,25 @@ export default function GameCanvas({ skinIndex, upgrades, weather, onHome }: Pro
     check("magnet_used", (updatedStats.totalMagnetCoins || 0) >= 5);
 
     newAchievementsRef.current = newAch;
+
+    const challenge = getTodaysChallenge();
+    const today = new Date().toDateString();
+    const chalState = storage.getDailyChallengeState();
+    if (chalState.date !== today || !chalState.completed) {
+      const s2 = stateRef.current.stats;
+      const elapsed = Math.floor((Date.now() - s2.startTime) / 1000);
+      let met = false;
+      if (challenge.type === "coins")      met = s2.coins >= challenge.target;
+      if (challenge.type === "nearmisses") met = s2.nearMisses >= challenge.target;
+      if (challenge.type === "survive")    met = elapsed >= challenge.target;
+      if (challenge.type === "nitro")      met = s2.nitroUses >= challenge.target;
+      if (challenge.type === "combo")      met = stateRef.current.comboMultiplier >= challenge.target;
+      if (challenge.type === "score")      met = score >= challenge.target;
+      if (met) {
+        storage.addCoins(challenge.reward);
+        storage.setDailyChallengeState({ date: today, completed: true });
+      }
+    }
   }, []);
 
   useEffect(() => {
@@ -152,8 +168,6 @@ export default function GameCanvas({ skinIndex, upgrades, weather, onHome }: Pro
 
     audio.startEngine(stateRef.current.gameSpeed);
 
-    const prevHigh = storage.getHighScore();
-
     const loop = (timestamp: number) => {
       const dt = lastTimeRef.current ? Math.min(32, timestamp - lastTimeRef.current) : 16;
       lastTimeRef.current = timestamp;
@@ -170,11 +184,7 @@ export default function GameCanvas({ skinIndex, upgrades, weather, onHome }: Pro
         }
       }
 
-      const currentScore = Math.floor(stateRef.current.stats.score);
-      const showGhost = currentScore < prevHigh;
-      const ghostAlpha = showGhost ? 0.9 : 0;
-
-      renderGame(ctx, stateRef.current, ghostFramesRef.current, ghostAlpha, timestamp);
+      renderGame(ctx, stateRef.current, timestamp);
       animFrameRef.current = requestAnimationFrame(loop);
     };
 
