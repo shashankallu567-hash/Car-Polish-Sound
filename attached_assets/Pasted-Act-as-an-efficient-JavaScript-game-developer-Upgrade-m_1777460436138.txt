@@ -1,0 +1,88 @@
+Act as an efficient JavaScript game developer.
+
+Upgrade my existing Endless Car Racing game with:
+1) Improved car system
+2) Lightweight login system
+Keep changes minimal and optimized. Do NOT rewrite the whole project.
+
+━━━━━━━━━━━━━━━━━━━━
+🔐 1. LOGIN SYSTEM (NO BACKEND)
+━━━━━━━━━━━━━━━━━━━━
+- Create a simple login screen before the main menu
+- Input: username only (no password)
+- Save username in localStorage
+- If username exists → skip login next time
+
+UI:
+- Centered input box + "Start Game" button
+- Neon style (match game theme)
+
+Logic:
+- If not logged in → show login screen
+- After login → go to main menu
+
+━━━━━━━━━━━━━━━━━━━━
+🚗 2. UPGRADED CAR SYSTEM
+━━━━━━━━━━━━━━━━━━━━
+- Use a single array for cars:
+
+const cars = [
+ {id:1,name:"Crimson",speed:1.0,handling:1.0,price:0},
+ {id:2,name:"Inferno",speed:1.2,handling:1.1,price:200},
+ {id:3,name:"Phantom",speed:1.3,handling:1.2,price:500},
+ {id:4,name:"NeonX",speed:1.5,handling:1.3,price:800},
+ {id:5,name:"ShadowGT",speed:1.7,handling:1.4,price:1200}
+];
+
+FEATURES:
+- Store:
+  - selectedCar
+  - unlockedCars
+  - coins
+  in localStorage
+
+- Apply selected car stats to gameplay:
+  speed = baseSpeed * car.speed
+  handling = baseHandling * car.handling
+
+━━━━━━━━━━━━━━━━━━━━
+🛒 3. SHOP / GARAGE (OPTIMIZED)
+━━━━━━━━━━━━━━━━━━━━
+- Render cars dynamically using loop
+- Show:
+  - name
+  - price
+  - BUY / SELECT / ACTIVE
+
+Logic:
+- If locked → show BUY
+- If unlocked → show SELECT
+- If selected → show ACTIVE
+
+- Deduct coins when buying
+- Save changes in localStorage
+
+━━━━━━━━━━━━━━━━━━━━
+🎨 4. UI IMPROVEMENT (LIGHTWEIGHT)
+━━━━━━━━━━━━━━━━━━━━
+- Add glow effect using CSS:
+  box-shadow + gradients
+- Highlight active car with border
+- Smooth button hover effect
+
+━━━━━━━━━━━━━━━━━━━━
+⚡ 5. PERFORMANCE RULES
+━━━━━━━━━━━━━━━━━━━━
+- Do NOT re-render entire canvas
+- Only update UI sections when needed
+- Use simple DOM updates (no heavy libraries)
+
+━━━━━━━━━━━━━━━━━━━━
+📦 OUTPUT
+━━━━━━━━━━━━━━━━━━━━
+- Only provide:
+  - login screen code
+  - updated car system code
+  - modified garage UI code
+- Keep explanation minimal
+- Clean and ready to paste

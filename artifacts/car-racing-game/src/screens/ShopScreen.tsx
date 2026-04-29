@@ -126,7 +126,7 @@ export default function ShopScreen({ onBack }: Props) {
                 </div>
                 {isUnlocked ? (
                   <button onClick={() => selectSkin(skin.id)} style={{ ...shopBtn, borderColor: isSelected ? "#00CCFF" : "rgba(255,255,255,0.3)", color: isSelected ? "#00CCFF" : "#fff", background: isSelected ? "rgba(0,200,255,0.15)" : "transparent" }}>
-                    {isSelected ? "ACTIVE" : "EQUIP"}
+                    {isSelected ? "ACTIVE" : "SELECT"}
                   </button>
                 ) : (
                   <button onClick={() => buySkin(skin.id, skin.cost)} style={{ ...shopBtn, borderColor: "#FFD700", color: "#FFD700", background: "rgba(255,215,0,0.08)" }}>
