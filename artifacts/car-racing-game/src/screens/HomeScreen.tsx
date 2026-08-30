@@ -1,22 +1,28 @@
 import { useEffect, useState } from "react";
 import { storage } from "../game/storage";
 import { getTodaysChallenge } from "../game/constants";
+import type { GameMode } from "../game/types";
 
 interface Props {
   username?: string;
-  onPlay: () => void;
+  onPlay: (mode: GameMode) => void;
   onShop: () => void;
   onLeaderboard: () => void;
+  onAchievements: () => void;
   onSettings: () => void;
 }
 
-export default function HomeScreen({ username, onPlay, onShop, onLeaderboard, onSettings }: Props) {
+export default function HomeScreen({ username, onPlay, onShop, onLeaderboard, onAchievements, onSettings }: Props) {
   const [highScore, setHighScore] = useState(0);
   const [totalCoins, setTotalCoins] = useState(0);
   const [dailyAvail, setDailyAvail] = useState(false);
   const [dailyClaimed, setDailyClaimed] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
   const [challengeDone, setChallengeDone] = useState(false);
+  const [challengeProgress, setChallengeProgress] = useState(0);
+  const [mode, setMode] = useState<GameMode>("endless");
+  const [progression, setProgression] = useState(storage.getProgression());
+  const [streak, setStreak] = useState(storage.getDailyStreak());
 
   const todaysChallenge = getTodaysChallenge();
 
@@ -28,16 +34,25 @@ export default function HomeScreen({ username, onPlay, onShop, onLeaderboard, on
     setDailyAvail(last !== today);
     const chalState = storage.getDailyChallengeState();
     setChallengeDone(chalState.date === today && chalState.completed);
+    setChallengeProgress(chalState.date === today ? chalState.progress ?? 0 : 0);
+    setProgression(storage.getProgression());
+    setStreak(storage.getDailyStreak());
   }, []);
 
   const claimDaily = () => {
     if (!dailyAvail || dailyClaimed) return;
     const reward = 50 + Math.floor(Math.random() * 50);
+    const previous = storage.getLastDailyReward();
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const nextStreak = previous === yesterday.toDateString() ? storage.getDailyStreak() + 1 : 1;
     storage.addCoins(reward);
     storage.setLastDailyReward(new Date().toDateString());
+    storage.setDailyStreak(nextStreak);
     setTotalCoins(storage.getTotalCoins());
     setDailyAvail(false);
     setDailyClaimed(true);
+    setStreak(nextStreak);
   };
 
   const btnStyle = (id: string, primary = false): React.CSSProperties => ({
@@ -68,6 +83,14 @@ export default function HomeScreen({ username, onPlay, onShop, onLeaderboard, on
     userSelect: "none",
     WebkitTapHighlightColor: "transparent",
   });
+
+  const modes: { id: GameMode; label: string; detail: string; icon: string }[] = [
+    { id: "endless", label: "ENDLESS", detail: "Beat your best", icon: "∞" },
+    { id: "time_trial", label: "TIME", detail: "90 second sprint", icon: "⏱" },
+    { id: "survival", label: "SURVIVE", detail: "Traffic ramps up", icon: "◆" },
+    { id: "daily", label: "DAILY", detail: todaysChallenge.title, icon: "★" },
+    { id: "rival", label: "RIVAL", detail: "75 second showdown", icon: "⚑" },
+  ];
 
   return (
     <div style={{
@@ -132,7 +155,14 @@ export default function HomeScreen({ username, onPlay, onShop, onLeaderboard, on
             {Math.floor(highScore).toLocaleString()}
           </div>
         </div>
-        <div style={{ width: 1, background: "rgba(255,255,255,0.1)" }} />
+         <div style={{ width: 1, background: "rgba(255,255,255,0.1)" }} />
+         <div style={{ textAlign: "center" }}>
+           <div style={{ fontSize: "clamp(7px, 2vw, 10px)", color: "#888", letterSpacing: "0.2em", marginBottom: 2 }}>STREAK</div>
+           <div style={{ fontSize: "clamp(16px, 5vw, 22px)", fontWeight: 700, color: "#FF8844", textShadow: "0 0 8px rgba(255,100,0,0.5)" }}>
+             {streak}D
+           </div>
+         </div>
+         <div style={{ width: 1, background: "rgba(255,255,255,0.1)" }} />
         <div style={{ textAlign: "center" }}>
           <div style={{ fontSize: "clamp(7px, 2vw, 10px)", color: "#888", letterSpacing: "0.2em", marginBottom: 2 }}>COINS</div>
           <div style={{ fontSize: "clamp(16px, 5vw, 22px)", fontWeight: 700, color: "#FFD700", textShadow: "0 0 8px rgba(255,215,0,0.5)" }}>
@@ -191,6 +221,56 @@ export default function HomeScreen({ username, onPlay, onShop, onLeaderboard, on
             </div>
           </div>
         </div>
+        <div style={{ marginTop: 8 }}>
+          <div style={{ height: 5, borderRadius: 4, overflow: "hidden", background: "rgba(255,255,255,0.1)" }}>
+            <div style={{
+              width: `${challengeDone ? 100 : Math.min(100, challengeProgress / todaysChallenge.target * 100)}%`,
+              height: "100%",
+              background: challengeDone ? "#00CC66" : "#FFB300",
+              transition: "width 0.4s",
+            }} />
+          </div>
+          <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4, fontSize: "clamp(7px, 2vw, 9px)", color: challengeDone ? "#00CC66" : "#777" }}>
+            <span>{challengeDone ? "READY FOR TOMORROW" : `${Math.floor(challengeProgress)} / ${todaysChallenge.target}`}</span>
+            <span>{challengeDone ? "CLAIMED" : "IN PROGRESS"}</span>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ width: "100%", maxWidth: 280, margin: "0 0 12px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6 }}>
+          <span style={{ color: "#00CCFF", fontSize: "clamp(8px, 2.3vw, 10px)", letterSpacing: "0.16em", fontWeight: 700 }}>DRIVE PROFILE</span>
+          <span style={{ color: "#FFD700", fontSize: "clamp(9px, 2.5vw, 12px)", fontWeight: 700 }}>LV {progression.level}</span>
+        </div>
+        <div style={{ height: 7, borderRadius: 5, background: "rgba(255,255,255,0.08)", overflow: "hidden", border: "1px solid rgba(0,200,255,0.15)" }}>
+          <div style={{ width: `${Math.min(100, progression.xp / storage.getXpForNextLevel(progression.level) * 100)}%`, height: "100%", background: "linear-gradient(90deg, #00CCFF, #8B5CF6)", boxShadow: "0 0 10px rgba(0,200,255,0.5)" }} />
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4, fontSize: "clamp(7px, 2vw, 9px)", color: "#667" }}>
+          <span>{progression.xp} XP</span>
+          <span>{storage.getXpForNextLevel(progression.level)} TO NEXT LEVEL</span>
+        </div>
+      </div>
+
+      <div style={{ width: "100%", maxWidth: 280, marginBottom: 12 }}>
+        <div style={{ color: "#888", fontSize: "clamp(7px, 2vw, 9px)", letterSpacing: "0.16em", marginBottom: 6 }}>SELECT RUN TYPE</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 4 }}>
+          {modes.map(item => (
+            <button key={item.id} onClick={() => setMode(item.id)} title={item.detail} style={{
+              border: `1px solid ${mode === item.id ? "#FF6600" : "rgba(255,255,255,0.12)"}`,
+              background: mode === item.id ? "rgba(255,90,0,0.18)" : "rgba(255,255,255,0.04)",
+              borderRadius: 7, color: mode === item.id ? "#FFB000" : "#777",
+              padding: "7px 2px", cursor: "pointer", fontFamily: "'Orbitron', sans-serif",
+              fontSize: "clamp(12px, 3.5vw, 16px)", transition: "all 0.2s",
+              boxShadow: mode === item.id ? "0 0 10px rgba(255,90,0,0.25)" : "none",
+            }}>
+              <div>{item.icon}</div>
+              <div style={{ fontSize: "clamp(5px, 1.5vw, 7px)", marginTop: 3, letterSpacing: "0.03em" }}>{item.label}</div>
+            </button>
+          ))}
+        </div>
+        <div style={{ textAlign: "center", color: "#FF8844", fontSize: "clamp(7px, 2vw, 9px)", marginTop: 5, letterSpacing: "0.08em" }}>
+          {modes.find(item => item.id === mode)?.detail}
+        </div>
       </div>
 
       {(dailyAvail || dailyClaimed) && (
@@ -214,7 +294,7 @@ export default function HomeScreen({ username, onPlay, onShop, onLeaderboard, on
       )}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 12, width: "100%", alignItems: "center", padding: "0 20px" }}>
-        <button style={btnStyle("play", true)} onClick={onPlay}
+        <button style={btnStyle("play", true)} onClick={() => onPlay(mode)}
           onMouseEnter={() => setHovered("play")} onMouseLeave={() => setHovered(null)}>
           ▶ PLAY
         </button>
@@ -225,6 +305,10 @@ export default function HomeScreen({ username, onPlay, onShop, onLeaderboard, on
         <button style={btnStyle("lb")} onClick={onLeaderboard}
           onMouseEnter={() => setHovered("lb")} onMouseLeave={() => setHovered(null)}>
           🏆 LEADERBOARD
+        </button>
+        <button style={btnStyle("achievements")} onClick={onAchievements}
+          onMouseEnter={() => setHovered("achievements")} onMouseLeave={() => setHovered(null)}>
+          ★ ACHIEVEMENTS
         </button>
         <button style={btnStyle("settings")} onClick={onSettings}
           onMouseEnter={() => setHovered("settings")} onMouseLeave={() => setHovered(null)}>

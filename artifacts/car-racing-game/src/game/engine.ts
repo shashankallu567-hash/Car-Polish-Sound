@@ -3,6 +3,7 @@ import {
   PLAYER_WIDTH, PLAYER_HEIGHT, ENEMY_WIDTH, ENEMY_HEIGHT, COIN_RADIUS,
   INITIAL_SPEED, MAX_SPEED, SPEED_INCREMENT,
   COIN_SCORE, SURVIVAL_SCORE_RATE, NEAR_MISS_DISTANCE, NEAR_MISS_BONUS,
+  OVERTAKE_BONUS, DRIFT_SCORE_RATE,
   NITRO_DURATION, NITRO_SPEED_MULTIPLIER, NITRO_COOLDOWN,
   SHIELD_DURATION, SLOWMO_DURATION, SLOWMO_FACTOR,
   MAGNET_DURATION, MAGNET_RADIUS,
@@ -10,8 +11,8 @@ import {
   ENEMY_CAR_SRCS, UPGRADES, CAR_SKINS
 } from "./constants";
 import type {
-  PlayerCar, EnemyCar, Coin, PowerUp, Particle, RoadStripe,
-  GameStats, FloatingText, RainDrop, UpgradeLevels, WeatherMode, TrafficBehavior
+  PlayerCar, EnemyCar, Coin, PowerUp, Obstacle, Particle, RoadStripe,
+  GameStats, FloatingText, RainDrop, UpgradeLevels, WeatherMode, TrafficBehavior, GameMode
 } from "./types";
 import { audio } from "./audio";
 
@@ -95,6 +96,7 @@ export interface EngineState {
   enemies: EnemyCar[];
   coins: Coin[];
   powerUps: PowerUp[];
+  obstacles: Obstacle[];
   particles: Particle[];
   roadStripes: RoadStripe[];
   floatingTexts: FloatingText[];
@@ -108,6 +110,7 @@ export interface EngineState {
   enemySpawnTimer: number;
   coinSpawnTimer: number;
   powerUpSpawnTimer: number;
+  obstacleSpawnTimer: number;
   screenShake: number;
   screenShakeTimer: number;
   weather: WeatherMode;
@@ -116,12 +119,14 @@ export interface EngineState {
   comboCount: number;
   comboMultiplier: number;
   comboTimer: number;
+  gameOverReason: "crash" | "time" | "finish" | null;
 }
 
 export function createInitialState(
   skinIndex: number,
   upgrades: UpgradeLevels,
-  weather: WeatherMode
+  weather: WeatherMode,
+  mode: GameMode = "endless"
 ): EngineState {
   const startLane = 1;
   const roadStripes: RoadStripe[] = [];
@@ -151,11 +156,13 @@ export function createInitialState(
       magnetEndTime: 0,
       skinIndex,
       driftOffset: 0,
+      isDrifting: false,
       smokeTimer: 0,
     },
     enemies: [],
     coins: [],
     powerUps: [],
+    obstacles: [],
     particles: [],
     roadStripes,
     floatingTexts: [],
@@ -165,7 +172,14 @@ export function createInitialState(
       coins: 0,
       nearMisses: 0,
       nitroUses: 0,
+      shieldUses: 0,
       startTime: Date.now(),
+      distance: 0,
+      maxSpeed: 0,
+      maxCombo: 1,
+      overtakes: 0,
+      driftTime: 0,
+      mode,
     },
     gameSpeed: INITIAL_SPEED,
     isGameOver: false,
@@ -175,6 +189,7 @@ export function createInitialState(
     enemySpawnTimer: 0,
     coinSpawnTimer: 0,
     powerUpSpawnTimer: 0,
+    obstacleSpawnTimer: 6500,
     screenShake: 0,
     screenShakeTimer: 0,
     weather,
@@ -183,6 +198,7 @@ export function createInitialState(
     comboCount: 0,
     comboMultiplier: 1,
     comboTimer: 0,
+    gameOverReason: null,
   };
 }
 
@@ -192,6 +208,7 @@ export function tickEngine(state: EngineState, dt: number): EngineState {
   const now = Date.now();
   const s = { ...state };
   s.frameCount++;
+  const elapsedSeconds = Math.max(0, (now - s.stats.startTime) / 1000);
 
   const slowFactor = s.player.isSlowMo && s.player.slowMoEndTime > now ? SLOWMO_FACTOR : 1;
 
@@ -228,12 +245,19 @@ export function tickEngine(state: EngineState, dt: number): EngineState {
   const carHandlingBonus = (car.handlingMult - 1) * 0.12;
 
   const speedMultiplier = s.player.isNitroActive ? NITRO_SPEED_MULTIPLIER : 1;
-  s.gameSpeed = Math.min((MAX_SPEED + upgradeSpeedBonus) * carSpeedMult, s.gameSpeed + SPEED_INCREMENT * carSpeedMult);
+  const modeSpeedFactor = s.stats.mode === "rival" ? 1.08 : s.stats.mode === "survival" ? 1.04 : 1;
+  const speedRamp = s.stats.mode === "rival" ? 1.45 : s.stats.mode === "survival" ? 1.2 : 1;
+  s.gameSpeed = Math.min(
+    (MAX_SPEED + upgradeSpeedBonus) * carSpeedMult * modeSpeedFactor,
+    s.gameSpeed + SPEED_INCREMENT * carSpeedMult * speedRamp
+  );
   const effectiveSpeed = s.gameSpeed * speedMultiplier * slowFactor;
 
   s.stats = {
     ...s.stats,
-    score: s.stats.score + SURVIVAL_SCORE_RATE * effectiveSpeed * 0.02,
+    score: s.stats.score + SURVIVAL_SCORE_RATE * effectiveSpeed * 0.02 * (s.stats.mode === "time_trial" ? 1.2 : 1),
+    distance: s.stats.distance + effectiveSpeed * dt * 0.06,
+    maxSpeed: Math.max(s.stats.maxSpeed, effectiveSpeed * 15),
   };
 
   s.roadOffset = (s.roadOffset + effectiveSpeed * 2) % 80;
@@ -248,12 +272,22 @@ export function tickEngine(state: EngineState, dt: number): EngineState {
   const prevX = s.player.x;
   const newX = s.player.x + (s.player.targetX - s.player.x) * lerpRate;
   const drift = (newX - prevX) * 0.3;
-  s.player = {
+    const isDrifting = Math.abs(newX - prevX) > 0.3;
+    s.player = {
     ...s.player,
     x: newX,
     driftOffset: drift,
+      isDrifting,
     smokeTimer: s.player.smokeTimer + dt,
   };
+    if (isDrifting) {
+      s.stats = {
+        ...s.stats,
+        driftTime: s.stats.driftTime + dt / 1000,
+        score: s.stats.score + DRIFT_SCORE_RATE * dt / 1000 * Math.max(1, s.comboMultiplier),
+      };
+      if (s.frameCount % 18 === 0) audio.playDrift();
+    }
 
   if (s.weather === "rain") {
     s.rainDrops = s.rainDrops.map(drop => ({
@@ -293,6 +327,7 @@ export function tickEngine(state: EngineState, dt: number): EngineState {
         targetLane: lane,
         carSrcIndex: Math.floor(Math.random() * ENEMY_CAR_SRCS.length),
         wasNearMissed: false,
+        wasOvertaken: false,
         behavior,
         behaviorTimer: 1000 + Math.random() * 2000,
         zigzagDir: Math.random() < 0.5 ? 1 : -1,
@@ -332,6 +367,25 @@ export function tickEngine(state: EngineState, dt: number): EngineState {
       type: types[Math.floor(Math.random() * types.length)],
       collected: false,
       glowPhase: Math.random() * Math.PI * 2,
+    }];
+  }
+
+  s.obstacleSpawnTimer -= dt;
+  if (s.obstacleSpawnTimer <= 0 && elapsedSeconds > 8) {
+    const modeFactor = s.stats.mode === "survival" || s.stats.mode === "rival" ? 0.8 : 1;
+    s.obstacleSpawnTimer = (8500 + Math.random() * 5000) * modeFactor;
+    const lane = Math.floor(Math.random() * LANE_COUNT);
+    const width = Math.min(62, LANE_WIDTH - 10);
+    s.obstacles = [...s.obstacles, {
+      id: uid(),
+      x: ROAD_X + lane * LANE_WIDTH + (LANE_WIDTH - width) / 2,
+      y: -30,
+      width,
+      height: Math.random() < 0.45 ? 18 : 28,
+      lane,
+      speed: effectiveSpeed * (0.55 + Math.random() * 0.2),
+      moving: Math.random() < 0.3,
+      direction: Math.random() < 0.5 ? -1 : 1,
     }];
   }
 
@@ -375,6 +429,32 @@ export function tickEngine(state: EngineState, dt: number): EngineState {
   const px = s.player.x, py = s.player.y;
   const pw = s.player.width, ph = s.player.height;
   const pcx = px + pw / 2, pcy = py + ph / 2;
+  const newParticles: Particle[] = [];
+  const newFloatTexts: FloatingText[] = [];
+
+  s.enemies = s.enemies.map(e => {
+    if (!e.wasOvertaken && e.y > py + ph && e.y - e.speed * slowFactor <= py + ph) {
+      const bonus = OVERTAKE_BONUS * s.comboMultiplier;
+      s.stats = {
+        ...s.stats,
+        overtakes: s.stats.overtakes + 1,
+        score: s.stats.score + bonus,
+      };
+      newFloatTexts.push({
+        id: uid(),
+        x: pcx,
+        y: py - 4,
+        text: `OVERTAKE +${bonus}`,
+        color: "#00FFAA",
+        alpha: 1,
+        vy: -1.8,
+        life: 1.1,
+      });
+      audio.playOvertake();
+      return { ...e, wasOvertaken: true };
+    }
+    return e;
+  });
 
   if (s.player.isMagnetActive) {
     s.coins = s.coins.map(c => {
@@ -398,8 +478,17 @@ export function tickEngine(state: EngineState, dt: number): EngineState {
     .map(p => ({ ...p, y: p.y + effectiveSpeed * 1.5, glowPhase: p.glowPhase + 0.06 }))
     .filter(p => p.y < GAME_HEIGHT + 50 && !p.collected);
 
-  const newParticles: Particle[] = [];
-  const newFloatTexts: FloatingText[] = [];
+  s.obstacles = s.obstacles.map(obstacle => {
+    let x = obstacle.x;
+    if (obstacle.moving) {
+      x += obstacle.direction * 0.5;
+      const minX = ROAD_X + obstacle.lane * LANE_WIDTH + 5;
+      const maxX = ROAD_X + (obstacle.lane + 1) * LANE_WIDTH - obstacle.width - 5;
+      if (x <= minX || x >= maxX) return { ...obstacle, x: Math.max(minX, Math.min(maxX, x)), y: obstacle.y + effectiveSpeed * 1.5, direction: -obstacle.direction };
+    }
+    return { ...obstacle, x, y: obstacle.y + effectiveSpeed * 1.5 };
+  }).filter(obstacle => obstacle.y < GAME_HEIGHT + 60);
+
   let coinsCollected = 0;
   let magnetCoinsDelta = 0;
 
@@ -430,6 +519,7 @@ export function tickEngine(state: EngineState, dt: number): EngineState {
       newParticles.push(...createParticles(p.x, p.y, 12, ["#00FFFF", "#FF00FF", "#FFFFFF"], 4));
       if (p.type === "shield") {
         s.player = { ...s.player, isShielded: true, shieldEndTime: now + SHIELD_DURATION };
+        s.stats = { ...s.stats, shieldUses: s.stats.shieldUses + 1 };
         newFloatTexts.push({ id: uid(), x: p.x, y: p.y, text: "SHIELD!", color: "#00FFFF", alpha: 1, vy: -2, life: 1.2 });
       } else if (p.type === "slowmo") {
         s.player = { ...s.player, isSlowMo: true, slowMoEndTime: now + SLOWMO_DURATION };
@@ -481,6 +571,8 @@ export function tickEngine(state: EngineState, dt: number): EngineState {
           s.comboCount = newCombo;
           s.comboMultiplier = newMult;
           s.comboTimer = 3500;
+           s.stats = { ...s.stats, maxCombo: Math.max(s.stats.maxCombo, newMult) };
+           if (comboChanged) audio.playCombo(newMult);
           const nearMissScore = NEAR_MISS_BONUS * newMult;
           s.stats = { ...s.stats, nearMisses: s.stats.nearMisses + 1, score: s.stats.score + nearMissScore };
           if (comboChanged) {
@@ -494,6 +586,20 @@ export function tickEngine(state: EngineState, dt: number): EngineState {
     return e;
   });
 
+  s.obstacles = s.obstacles.filter(obstacle => {
+    if (!rectsOverlap(px + 6, py + 6, pw - 12, ph - 12, obstacle.x, obstacle.y, obstacle.width, obstacle.height, 3)) {
+      return true;
+    }
+    if (s.player.isShielded) {
+      s.player = { ...s.player, isShielded: false };
+      newParticles.push(...createParticles(obstacle.x + obstacle.width / 2, obstacle.y + obstacle.height / 2, 14, ["#00FFFF", "#FFFFFF"], 4));
+      newFloatTexts.push({ id: uid(), x: obstacle.x + obstacle.width / 2, y: obstacle.y, text: "BLOCKED!", color: "#00FFFF", alpha: 1, vy: -2, life: 1.1 });
+      return false;
+    }
+    crashed = true;
+    return true;
+  });
+
   if (crashed) {
     audio.playCrash();
     newParticles.push(...createParticles(px + pw / 2, py + ph / 2, 40, ["#FF4500", "#FF6600", "#FF0000", "#FFFF00", "#FFA500"], 8));
@@ -503,7 +609,20 @@ export function tickEngine(state: EngineState, dt: number): EngineState {
     s.comboCount = 0;
     s.comboMultiplier = 1;
     s.comboTimer = 0;
+    s.gameOverReason = "crash";
     s.isGameOver = true;
+  }
+
+  if (!s.isGameOver && s.stats.mode === "time_trial" && elapsedSeconds >= 90) {
+    s.gameOverReason = "time";
+    s.isGameOver = true;
+    audio.playFinish();
+  }
+
+  if (!s.isGameOver && s.stats.mode === "rival" && elapsedSeconds >= 75) {
+    s.gameOverReason = "finish";
+    s.isGameOver = true;
+    audio.playFinish();
   }
 
   if (s.player.isNitroActive && s.frameCount % 2 === 0) {

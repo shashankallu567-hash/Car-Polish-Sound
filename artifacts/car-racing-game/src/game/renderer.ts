@@ -46,6 +46,7 @@ export function renderGame(
   drawRoad(ctx, state);
   drawCoins(ctx, state);
   drawPowerUps(ctx, state);
+  drawObstacles(ctx, state);
   drawEnemies(ctx, state);
   drawPlayer(ctx, state);
   drawParticles(ctx, state);
@@ -225,6 +226,31 @@ function drawPowerUps(ctx: CanvasRenderingContext2D, state: EngineState) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(iconMap[p.type] || "?", p.x, p.y);
+    ctx.restore();
+  }
+}
+
+function drawObstacles(ctx: CanvasRenderingContext2D, state: EngineState) {
+  for (const obstacle of state.obstacles) {
+    ctx.save();
+    ctx.shadowColor = "#FF3D5A";
+    ctx.shadowBlur = 10;
+    const grad = ctx.createLinearGradient(obstacle.x, obstacle.y, obstacle.x, obstacle.y + obstacle.height);
+    grad.addColorStop(0, "#FF6075");
+    grad.addColorStop(1, "#9D1530");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height, 5);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#FFB000";
+    ctx.lineWidth = 2;
+    for (let x = obstacle.x - obstacle.height; x < obstacle.x + obstacle.width; x += 16) {
+      ctx.beginPath();
+      ctx.moveTo(x, obstacle.y + obstacle.height);
+      ctx.lineTo(x + obstacle.height, obstacle.y);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 }

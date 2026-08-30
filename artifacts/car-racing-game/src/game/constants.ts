@@ -18,11 +18,14 @@ export const INITIAL_SPEED = 4;
 export const MAX_SPEED = 22;
 export const SPEED_INCREMENT = 0.0005;
 
-export const COIN_SCORE = 10;
+export const COIN_SCORE = 25;
 export const SURVIVAL_SCORE_RATE = 1;
+export const OVERTAKE_BONUS = 50;
+export const DRIFT_SCORE_RATE = 75;
+export const SPEED_SCORE_RATE = 0.035;
 
 export const NEAR_MISS_DISTANCE = 22;
-export const NEAR_MISS_BONUS = 5;
+export const NEAR_MISS_BONUS = 100;
 
 export const NITRO_DURATION = 3000;
 export const NITRO_SPEED_MULTIPLIER = 1.8;
@@ -87,16 +90,16 @@ export const UPGRADES = {
 export const MAX_UPGRADE_LEVEL = 4;
 
 export const ACHIEVEMENTS = [
-  { id: "first_run", name: "First Ride", desc: "Complete your first run", icon: "🏁" },
-  { id: "score_500", name: "Speeder", desc: "Reach 500 score", icon: "⚡" },
-  { id: "score_2000", name: "Roadrunner", desc: "Reach 2000 score", icon: "🏆" },
-  { id: "score_5000", name: "Legend", desc: "Reach 5000 score", icon: "👑" },
-  { id: "coins_50", name: "Coin Collector", desc: "Collect 50 coins total", icon: "🪙" },
-  { id: "near_miss_10", name: "Daredevil", desc: "10 near-miss bonuses", icon: "😈" },
-  { id: "nitro_5", name: "Nitro Junkie", desc: "Use nitro 5 times", icon: "🔥" },
-  { id: "shield_used", name: "Guardian", desc: "Use a shield powerup", icon: "🛡️" },
-  { id: "survive_60", name: "Survivor", desc: "Survive for 60 seconds", icon: "⏱" },
-  { id: "magnet_used", name: "Magnetized", desc: "Collect 5 coins with magnet", icon: "🧲" },
+  { id: "first_run", name: "First Ride", desc: "Complete your first run", icon: "🏁", target: 1, reward: 50 },
+  { id: "score_500", name: "Speeder", desc: "Reach 500 score", icon: "⚡", target: 500, reward: 60 },
+  { id: "score_2000", name: "Roadrunner", desc: "Reach 2,000 score", icon: "🏆", target: 2000, reward: 100 },
+  { id: "score_5000", name: "Legend", desc: "Reach 5,000 score", icon: "👑", target: 5000, reward: 200 },
+  { id: "coins_50", name: "Coin Collector", desc: "Collect 50 coins total", icon: "🪙", target: 50, reward: 80 },
+  { id: "near_miss_10", name: "Daredevil", desc: "Perform 10 near-misses", icon: "😈", target: 10, reward: 100 },
+  { id: "nitro_5", name: "Nitro Junkie", desc: "Use nitro 5 times", icon: "🔥", target: 5, reward: 90 },
+  { id: "shield_used", name: "Guardian", desc: "Use a shield powerup", icon: "🛡️", target: 1, reward: 60 },
+  { id: "survive_60", name: "Survivor", desc: "Survive for 60 seconds", icon: "⏱", target: 60, reward: 150 },
+  { id: "magnet_used", name: "Magnetized", desc: "Collect 5 coins with magnet", icon: "🧲", target: 5, reward: 100 },
 ];
 
 export const WEATHER_MODES = ["clear", "rain", "night"] as const;
@@ -106,7 +109,7 @@ export interface DailyChallenge {
   icon: string;
   title: string;
   desc: string;
-  type: "coins" | "nearmisses" | "survive" | "nitro" | "combo" | "score";
+  type: "coins" | "nearmisses" | "survive" | "nitro" | "combo" | "score" | "drift" | "overtakes" | "distance";
   target: number;
   reward: number;
 }
@@ -126,6 +129,9 @@ export const DAILY_CHALLENGES: DailyChallenge[] = [
   { id: "dc_score_3000", icon: "🏆", title: "Score Legend",  desc: "Score 3,000 points",                type: "score",      target: 3000, reward: 300 },
   { id: "dc_coins_15",   icon: "🌟", title: "Coin Rush",     desc: "Collect 15 coins in one run",       type: "coins",      target: 15,   reward: 100 },
   { id: "dc_survive_90", icon: "💎", title: "Iron Grip",     desc: "Survive for 90 seconds",            type: "survive",    target: 90,   reward: 220 },
+  { id: "dc_drift_8",    icon: "💨", title: "Sideways",      desc: "Drift for 8 seconds in one run",  type: "drift",      target: 8,    reward: 120 },
+  { id: "dc_overtake_8", icon: "🏎", title: "Clean Pass",    desc: "Overtake 8 vehicles in one run",  type: "overtakes",   target: 8,    reward: 140 },
+  { id: "dc_distance",   icon: "🛣", title: "Open Road",     desc: "Travel 2,000 meters in one run",  type: "distance",    target: 2000, reward: 160 },
 ];
 
 export function getTodaysChallenge(): DailyChallenge {
@@ -133,4 +139,30 @@ export function getTodaysChallenge(): DailyChallenge {
     (Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000
   );
   return DAILY_CHALLENGES[dayOfYear % DAILY_CHALLENGES.length];
+}
+
+export function getChallengeProgress(
+  challenge: DailyChallenge,
+  values: {
+    coins: number;
+    nearMisses: number;
+    survived: number;
+    nitroUses: number;
+    maxCombo: number;
+    score: number;
+    driftTime: number;
+    overtakes: number;
+    distance: number;
+  }
+): number {
+  const raw = challenge.type === "coins" ? values.coins
+    : challenge.type === "nearmisses" ? values.nearMisses
+      : challenge.type === "survive" ? values.survived
+        : challenge.type === "nitro" ? values.nitroUses
+          : challenge.type === "combo" ? values.maxCombo
+            : challenge.type === "score" ? values.score
+              : challenge.type === "drift" ? values.driftTime
+                : challenge.type === "overtakes" ? values.overtakes
+                  : values.distance;
+  return Math.min(challenge.target, Math.max(0, raw));
 }

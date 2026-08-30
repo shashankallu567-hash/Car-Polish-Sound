@@ -1,0 +1,385 @@
+Upgrade my existing **“Car Polish Sound”** game into a much more polished, powerful, addictive, and professional car racing game.
+
+IMPORTANT:
+
+* Do NOT remove or break any existing working features.
+* Do NOT bring back the ghost car. The ghost car must remain completely removed.
+* First inspect the entire existing project, understand the current architecture, and then implement the upgrades.
+* Keep the current visual identity but make it significantly more polished.
+* Ensure the project has ZERO TypeScript/build/runtime errors after all changes.
+
+## 1. CORE GAMEPLAY
+
+Improve the driving experience:
+
+* Smooth acceleration and braking
+* Responsive steering
+* Better car movement and road physics
+* Speed-based visual effects
+* Nitro boost with satisfying effects
+* Drifting/skid effects
+* Near-miss detection
+* Collision detection improvements
+* Increasing difficulty as the player survives longer
+* Make controls responsive on both keyboard and mobile
+
+## 2. GAME MODES
+
+Add a proper game mode system:
+
+* Endless Race
+* Time Trial
+* Survival
+* Daily Challenge
+* Rival/Boss Race
+
+Each mode should have different objectives and scoring.
+
+## 3. TRAFFIC & OBSTACLES
+
+Make the road more challenging:
+
+* Multiple traffic vehicles
+* Different vehicle speeds
+* Lane-changing traffic
+* Obstacles
+* Roadblocks
+* Moving obstacles
+* Increasing traffic density
+* Randomized spawning so gameplay does not feel repetitive
+
+Do not make the game unfair. Difficulty should increase gradually.
+
+## 4. SCORING & COMBO SYSTEM
+
+Create a satisfying scoring system:
+
+* Distance score
+* Speed score
+* Coin collection
+* Near-miss bonus
+* Overtake bonus
+* Drift bonus
+* Nitro bonus
+* Combo multiplier
+
+Example:
+Near miss → +100
+Overtake → +50
+Drift → +75
+Coin → +25
+Combo increases the multiplier.
+
+Display the current combo prominently during gameplay.
+
+## 5. COINS & ECONOMY
+
+Improve the existing coin system:
+
+* Coins appear naturally during races
+* Different coin values
+* Bonus coins for difficult actions
+* End-of-run earnings screen
+* Daily rewards
+* Challenge rewards
+* Achievement rewards
+
+Prevent accidental duplicate rewards or exploits.
+
+## 6. CAR GARAGE
+
+Add a proper Garage screen:
+
+* Multiple unlockable cars
+* Car selection
+* Car stats
+* Speed
+* Acceleration
+* Handling
+* Nitro
+* Braking
+
+Allow players to upgrade cars using coins.
+
+Use a balanced progression system so upgrades feel meaningful without making the game impossible for new players.
+
+## 7. DAILY CHALLENGES
+
+Keep the existing Daily Challenge system, but make it stronger.
+
+Create many different challenge types:
+
+* Collect X coins
+* Survive X seconds
+* Reach X score
+* Perform X near-misses
+* Perform X drifts
+* Use nitro X times
+* Reach X combo
+* Travel X distance
+* Overtake X vehicles
+* Complete a challenge without crashing
+
+Challenges should rotate automatically every day.
+
+Show:
+
+* Challenge title
+* Description
+* Progress bar
+* Current progress
+* Target
+* Coin reward
+* Completed state
+
+Never allow the same challenge to accidentally reward the player multiple times.
+
+## 8. LEVEL & XP SYSTEM
+
+Add player progression:
+
+* XP earned from races
+* Player level
+* Level-up animation
+* Increasing XP requirements
+* Rewards for reaching new levels
+
+Display the player's level on the Home screen.
+
+## 9. ACHIEVEMENTS
+
+Add an achievement system with permanent progress.
+
+Examples:
+
+* First Drive
+* Speed Demon
+* Coin Collector
+* Near-Miss Master
+* Drift King
+* Nitro Addict
+* Long Distance
+* Combo Master
+* Survivor
+* Challenge Hunter
+
+Each achievement should have:
+
+* Icon
+* Name
+* Description
+* Progress
+* Reward
+* Locked/unlocked state
+
+## 10. LEADERBOARD
+
+Create a local leaderboard system:
+
+* Highest score
+* Longest distance
+* Highest speed
+* Highest combo
+* Best survival time
+
+Add daily and all-time categories if practical.
+
+## 11. GAME OVER SCREEN
+
+Make the Game Over screen much more professional.
+
+Show:
+
+* Final score
+* Distance
+* Coins collected
+* Maximum speed
+* Highest combo
+* Near misses
+* XP earned
+* Challenge progress
+* Achievement progress
+* Coins earned
+
+Add:
+
+* PLAY AGAIN
+* HOME
+* GARAGE
+
+Use satisfying animations instead of simply displaying a static screen.
+
+## 12. VISUAL POLISH
+
+Make the game feel premium:
+
+* Smooth animations
+* Better UI transitions
+* Speed lines
+* Nitro particles
+* Tire smoke
+* Collision particles
+* Coin collection animation
+* Screen shake on crashes
+* Subtle camera movement
+* Road motion effects
+* Better shadows/glows
+* Day/night atmosphere
+* Weather variation if compatible with the current architecture
+
+Avoid excessive effects that reduce performance.
+
+## 13. SOUND
+
+Improve the sound system:
+
+* Engine sound that changes with speed
+* Nitro sound
+* Coin pickup
+* Near-miss sound
+* Drift/skid sound
+* Collision sound
+* Combo sound
+* Challenge completion sound
+* Level-up sound
+* Game-over sound
+* Background music
+
+Add volume controls for:
+
+* Music
+* SFX
+* Engine
+
+Do not create annoying repetitive sounds.
+
+## 14. HOME SCREEN
+
+Redesign the Home screen while keeping the existing branding.
+
+Show:
+
+* Game logo/title
+* Player level
+* Coins
+* Best score
+* Daily challenge
+* Current streak
+* Play button
+* Garage
+* Achievements
+* Leaderboard
+* Settings
+
+Make the Play button the primary visual focus.
+
+## 15. MOBILE SUPPORT
+
+Make the game work well on mobile:
+
+* Touch steering controls
+* Nitro button
+* Responsive UI
+* Proper scaling
+* No overlapping elements
+* Prevent accidental scrolling while playing
+
+Desktop keyboard controls must continue working.
+
+## 16. PERFORMANCE
+
+Optimize the game:
+
+* Avoid unnecessary React re-renders
+* Efficient game loop
+* Efficient collision detection
+* Reuse objects where possible
+* Clean up timers/listeners
+* Avoid memory leaks
+* Keep animations smooth
+* Do not sacrifice gameplay quality for unnecessary effects
+
+## 17. SAVE DATA
+
+Make progression persistent:
+
+* Coins
+* XP
+* Level
+* Cars
+* Upgrades
+* Achievements
+* High scores
+* Daily challenge completion
+* Settings
+
+Use the project's existing storage system if appropriate.
+
+Make the save system robust against corrupted or missing data.
+
+## 18. UI/UX
+
+Use a consistent visual system:
+
+* Clear typography
+* Strong buttons
+* Smooth hover/press effects
+* Consistent spacing
+* Clear icons
+* Good contrast
+* Mobile-friendly layouts
+* Professional racing-game feel
+
+Do not overcrowd the screen.
+
+## 19. IMPORTANT GAME DESIGN RULE
+
+The game should feel:
+FAST + SMOOTH + REWARDING + CHALLENGING + REPLAYABLE.
+
+The player should always have a reason to play another run:
+
+* Beat their high score
+* Complete the daily challenge
+* Earn coins
+* Upgrade their car
+* Unlock achievements
+* Increase their level
+* Improve their leaderboard position
+
+## 20. FINAL QUALITY CHECK
+
+After implementing everything:
+
+1. Run TypeScript/type checking.
+2. Fix ALL errors.
+3. Run the application.
+4. Test the complete gameplay loop.
+5. Test starting a race.
+6. Test collisions.
+7. Test coins.
+8. Test scoring.
+9. Test combos.
+10. Test nitro.
+11. Test game over.
+12. Test daily challenge progress.
+13. Test rewards.
+14. Test save/load.
+15. Test Garage.
+16. Test upgrades.
+17. Test mobile controls.
+18. Check for console errors.
+19. Check for memory leaks.
+20. Make sure existing functionality still works.
+
+Do NOT stop after making superficial UI changes. Actually implement the systems and connect them together.
+
+Prioritize gameplay stability first, then progression, then visual polish.
+
+When finished, give me a concise summary of:
+
+* What was added
+* What was improved
+* Files changed
+* Any important controls
+* Any remaining limitations

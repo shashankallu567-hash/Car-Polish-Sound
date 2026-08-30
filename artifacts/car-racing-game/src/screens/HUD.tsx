@@ -22,6 +22,12 @@ export default function HUD({ state, onPause, onNitro, isMobile }: Props) {
   const nitroReady = !player.isNitroActive && nitroCooldownLeft === 0;
 
   const speedPct = Math.min(1, (gameSpeed - 4) / 16);
+  const elapsed = Math.floor((now - stats.startTime) / 1000);
+  const modeLabel = stats.mode === "endless" ? "ENDLESS RUN"
+    : stats.mode === "time_trial" ? `TIME TRIAL • ${Math.max(0, 90 - elapsed)}s`
+      : stats.mode === "survival" ? "SURVIVAL • RISING"
+        : stats.mode === "daily" ? "DAILY RUN"
+          : `RIVAL RACE • ${Math.max(0, 75 - elapsed)}s`;
 
   return (
     <div style={{
@@ -117,6 +123,9 @@ export default function HUD({ state, onPause, onNitro, isMobile }: Props) {
         >
           ⏸
         </button>
+      </div>
+      <div style={{ textAlign: "center", marginTop: 5, color: "rgba(255,255,255,0.48)", fontSize: "clamp(7px, 1.8vw, 9px)", letterSpacing: "0.15em" }}>
+        {modeLabel}
       </div>
 
       {player.isShielded && (

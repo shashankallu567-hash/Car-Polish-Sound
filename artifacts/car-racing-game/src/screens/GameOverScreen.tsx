@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { storage } from "../game/storage";
 import { ACHIEVEMENTS } from "../game/constants";
 import type { GameStats } from "../game/types";
+import type { DailyChallenge } from "../game/constants";
 
 interface Props {
   stats: GameStats;
@@ -9,9 +10,18 @@ interface Props {
   onRestart: () => void;
   onHome: () => void;
   newAchievements: string[];
+  xpEarned: number;
+  levelUp: boolean;
+  challenge: DailyChallenge;
+  challengeProgress: number;
+  gameOverReason: "crash" | "time" | "finish" | null;
+  onGarage?: () => void;
 }
 
-export default function GameOverScreen({ stats, isNewHigh, onRestart, onHome, newAchievements }: Props) {
+export default function GameOverScreen({
+  stats, isNewHigh, onRestart, onHome, newAchievements,
+  xpEarned, levelUp, challenge, challengeProgress, gameOverReason, onGarage,
+}: Props) {
   const [visible, setVisible] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
   const survived = Math.floor((Date.now() - stats.startTime) / 1000);
@@ -50,7 +60,7 @@ export default function GameOverScreen({ stats, isNewHigh, onRestart, onHome, ne
         marginBottom: 4,
         animation: "crashSlide 0.5s ease-out",
       }}>
-        GAME OVER
+         {gameOverReason === "finish" ? "RACE COMPLETE" : gameOverReason === "time" ? "TIME TRIAL OVER" : "GAME OVER"}
       </div>
 
       {isNewHigh && (
@@ -75,10 +85,14 @@ export default function GameOverScreen({ stats, isNewHigh, onRestart, onHome, ne
         margin: "16px 0",
       }}>
         {[
-          { label: "SCORE", value: Math.floor(stats.score).toLocaleString(), color: "#FFD700" },
-          { label: "COINS", value: `🪙 ${stats.coins}`, color: "#FFD700" },
-          { label: "NEAR MISS", value: stats.nearMisses, color: "#FF4500" },
-          { label: "SURVIVED", value: `${survived}s`, color: "#00CCFF" },
+           { label: "SCORE", value: Math.floor(stats.score).toLocaleString(), color: "#FFD700" },
+           { label: "COINS", value: `🪙 ${stats.coins}`, color: "#FFD700" },
+           { label: "DISTANCE", value: `${Math.floor(stats.distance)}m`, color: "#00CCFF" },
+           { label: "TOP SPEED", value: `${Math.floor(stats.maxSpeed)} km/h`, color: "#00FFAA" },
+           { label: "NEAR MISS", value: stats.nearMisses, color: "#FF4500" },
+           { label: "OVERTAKES", value: stats.overtakes, color: "#00FFAA" },
+           { label: "BEST COMBO", value: `×${stats.maxCombo}`, color: "#FF8C00" },
+           { label: "SURVIVED", value: `${survived}s`, color: "#00CCFF" },
         ].map(({ label, value, color }) => (
           <div key={label} style={{
             background: "rgba(255,255,255,0.05)",
@@ -91,6 +105,52 @@ export default function GameOverScreen({ stats, isNewHigh, onRestart, onHome, ne
             <div style={{ fontSize: "clamp(16px, 5vw, 20px)", fontWeight: 700, color }}>{value}</div>
           </div>
         ))}
+      </div>
+
+      <div style={{
+        width: "100%", maxWidth: 320, marginBottom: 12,
+        background: "linear-gradient(100deg, rgba(0,200,255,0.09), rgba(139,92,246,0.12))",
+        border: "1px solid rgba(0,200,255,0.25)", borderRadius: 10, padding: "10px 12px",
+      }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div>
+            <div style={{ color: "#00CCFF", fontSize: "clamp(8px, 2vw, 10px)", letterSpacing: "0.16em", fontWeight: 700 }}>RACE XP</div>
+            <div style={{ color: "#fff", fontSize: "clamp(14px, 4vw, 18px)", fontWeight: 900, marginTop: 3 }}>+{xpEarned} XP</div>
+          </div>
+          {levelUp && (
+            <div style={{
+              color: "#FFD700", fontSize: "clamp(9px, 2.5vw, 12px)", fontWeight: 900,
+              letterSpacing: "0.12em", animation: "glow 0.6s ease-in-out infinite alternate",
+            }}>LEVEL UP</div>
+          )}
+        </div>
+        <div style={{ color: "#888", fontSize: "clamp(7px, 2vw, 9px)", marginTop: 5, letterSpacing: "0.05em" }}>
+          {stats.mode === "endless" ? "ENDLESS RACE" : stats.mode === "time_trial" ? "TIME TRIAL" : stats.mode === "survival" ? "SURVIVAL" : stats.mode === "daily" ? "DAILY CHALLENGE" : "RIVAL RACE"}
+        </div>
+      </div>
+
+      <div style={{
+        width: "100%", maxWidth: 320, marginBottom: 12,
+        background: challengeProgress >= challenge.target ? "rgba(0,200,100,0.1)" : "rgba(255,180,0,0.07)",
+        border: `1px solid ${challengeProgress >= challenge.target ? "rgba(0,220,120,0.45)" : "rgba(255,180,0,0.3)"}`,
+        borderRadius: 10, padding: "10px 12px",
+      }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <span style={{ fontSize: 20 }}>{challenge.icon}</span>
+          <div style={{ flex: 1 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 5 }}>
+              <span style={{ color: challengeProgress >= challenge.target ? "#00DD77" : "#FFB300", fontSize: "clamp(8px, 2.2vw, 10px)", fontWeight: 700, letterSpacing: "0.08em" }}>
+                {challengeProgress >= challenge.target ? "CHALLENGE COMPLETE" : "DAILY PROGRESS"}
+              </span>
+              <span style={{ color: "#FFD700", fontSize: "clamp(8px, 2.2vw, 10px)", fontWeight: 700 }}>+{challenge.reward}</span>
+            </div>
+            <div style={{ color: "#fff", fontSize: "clamp(8px, 2.4vw, 11px)", marginTop: 3 }}>{challenge.title}</div>
+            <div style={{ height: 5, background: "rgba(255,255,255,0.1)", borderRadius: 4, overflow: "hidden", marginTop: 6 }}>
+              <div style={{ width: `${Math.min(100, challengeProgress / challenge.target * 100)}%`, height: "100%", background: challengeProgress >= challenge.target ? "#00CC66" : "#FFB300" }} />
+            </div>
+            <div style={{ color: "#777", fontSize: "clamp(7px, 2vw, 9px)", marginTop: 3 }}>{Math.floor(challengeProgress)} / {challenge.target}</div>
+          </div>
+        </div>
       </div>
 
       {newAchievements.length > 0 && (
@@ -112,6 +172,7 @@ export default function GameOverScreen({ stats, isNewHigh, onRestart, onHome, ne
                 <div>
                   <div style={{ fontSize: "clamp(8px, 2.5vw, 11px)", fontWeight: 700, color: "#FFD700" }}>{ach.name}</div>
                   <div style={{ fontSize: "clamp(7px, 2vw, 9px)", color: "#888" }}>{ach.desc}</div>
+                   <div style={{ fontSize: "clamp(7px, 2vw, 9px)", color: "#00CC66" }}>+{ach.reward} coins</div>
                 </div>
               </div>
             ) : null;
@@ -144,7 +205,7 @@ export default function GameOverScreen({ stats, isNewHigh, onRestart, onHome, ne
         </div>
       )}
 
-      <div style={{ display: "flex", gap: 12, width: "100%", maxWidth: 320 }}>
+      <div style={{ display: "flex", gap: 8, width: "100%", maxWidth: 320 }}>
         <button
           style={btnStyle("#FF4500", true, hovered === "restart")}
           onClick={onRestart}
@@ -161,6 +222,16 @@ export default function GameOverScreen({ stats, isNewHigh, onRestart, onHome, ne
         >
           ⌂ HOME
         </button>
+        {onGarage && (
+          <button
+            style={btnStyle("rgba(180,140,255,0.55)", false, hovered === "garage")}
+            onClick={onGarage}
+            onMouseEnter={() => setHovered("garage")}
+            onMouseLeave={() => setHovered(null)}
+          >
+            GARAGE
+          </button>
+        )}
       </div>
 
       <style>{`

@@ -1,4 +1,5 @@
 export type GameState = "splash" | "home" | "playing" | "paused" | "gameover" | "shop" | "leaderboard" | "settings" | "profile";
+export type GameMode = "endless" | "time_trial" | "survival" | "daily" | "rival";
 
 export interface Vector2 {
   x: number;
@@ -45,6 +46,7 @@ export interface PlayerCar {
   magnetEndTime: number;
   skinIndex: number;
   driftOffset: number;
+  isDrifting: boolean;
   smokeTimer: number;
 }
 
@@ -59,6 +61,7 @@ export interface EnemyCar {
   targetLane: number;
   carSrcIndex: number;
   wasNearMissed: boolean;
+  wasOvertaken: boolean;
   behavior: TrafficBehavior;
   behaviorTimer: number;
   zigzagDir: number;
@@ -82,6 +85,18 @@ export interface PowerUp {
   glowPhase: number;
 }
 
+export interface Obstacle {
+  id: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  lane: number;
+  speed: number;
+  moving: boolean;
+  direction: number;
+}
+
 export interface RainDrop {
   x: number;
   y: number;
@@ -101,7 +116,14 @@ export interface GameStats {
   coins: number;
   nearMisses: number;
   nitroUses: number;
+  shieldUses: number;
   startTime: number;
+  distance: number;
+  maxSpeed: number;
+  maxCombo: number;
+  overtakes: number;
+  driftTime: number;
+  mode: GameMode;
 }
 
 export interface FloatingText {

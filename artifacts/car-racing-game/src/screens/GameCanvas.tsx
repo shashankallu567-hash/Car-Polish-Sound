@@ -12,25 +12,30 @@ import HUD from "./HUD";
 import PauseScreen from "./PauseScreen";
 import GameOverScreen from "./GameOverScreen";
 import { storage, type LeaderboardEntry } from "../game/storage";
-import { ACHIEVEMENTS } from "../game/constants";
-import type { UpgradeLevels, WeatherMode } from "../game/types";
-import { getTodaysChallenge } from "../game/constants";
+import { ACHIEVEMENTS, getTodaysChallenge, getChallengeProgress } from "../game/constants";
+import type { GameMode, UpgradeLevels, WeatherMode } from "../game/types";
 
 interface Props {
   skinIndex: number;
   upgrades: UpgradeLevels;
   weather: WeatherMode;
+  mode: GameMode;
   onHome: () => void;
+  onGarage?: () => void;
 }
 
-export default function GameCanvas({ skinIndex, upgrades, weather, onHome }: Props) {
+export default function GameCanvas({ skinIndex, upgrades, weather, mode, onHome, onGarage }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const stateRef = useRef<EngineState>(createInitialState(skinIndex, upgrades, weather));
+  const stateRef = useRef<EngineState>(createInitialState(skinIndex, upgrades, weather, mode));
   const pausedRef = useRef(false);
   const gameOverProcessedRef = useRef(false);
   const animFrameRef = useRef<number>(0);
   const lastTimeRef = useRef<number>(0);
   const newAchievementsRef = useRef<string[]>([]);
+  const newHighRef = useRef(false);
+  const xpEarnedRef = useRef(0);
+  const levelUpRef = useRef(false);
+  const challengeProgressRef = useRef(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const [, setTick] = useState(0);
   const forceUpdate = useCallback(() => setTick(t => t + 1), []);
@@ -62,10 +67,14 @@ export default function GameCanvas({ skinIndex, upgrades, weather, onHome }: Pro
   }, [forceUpdate]);
 
   const restart = useCallback(() => {
-    stateRef.current = createInitialState(skinIndex, upgrades, weather);
+    stateRef.current = createInitialState(skinIndex, upgrades, weather, mode);
     pausedRef.current = false;
     gameOverProcessedRef.current = false;
     newAchievementsRef.current = [];
+    newHighRef.current = false;
+    xpEarnedRef.current = 0;
+    levelUpRef.current = false;
+    challengeProgressRef.current = 0;
     audio.startBgMusic();
     audio.startEngine(stateRef.current.gameSpeed);
     forceUpdate();
@@ -79,7 +88,8 @@ export default function GameCanvas({ skinIndex, upgrades, weather, onHome }: Pro
 
     storage.addCoins(coins);
     const prevHigh = storage.getHighScore();
-    if (score > prevHigh) {
+    newHighRef.current = score > prevHigh;
+    if (newHighRef.current) {
       storage.setHighScore(score);
     }
 
@@ -92,6 +102,11 @@ export default function GameCanvas({ skinIndex, upgrades, weather, onHome }: Pro
       flag: "🎮",
       carId: skinIndex,
       isPlayer: true,
+      distance: s.distance,
+      maxSpeed: s.maxSpeed,
+      maxCombo: s.maxCombo,
+      survivalTime: survived,
+      mode: s.mode,
     };
     storage.addLeaderboardEntry(entry);
 
@@ -99,6 +114,7 @@ export default function GameCanvas({ skinIndex, upgrades, weather, onHome }: Pro
     storage.updateStats({
       totalRuns: prevStats.totalRuns + 1,
       totalNitroUses: prevStats.totalNitroUses + s.nitroUses,
+      totalShieldUses: prevStats.totalShieldUses + s.shieldUses,
       totalNearMisses: prevStats.totalNearMisses + s.nearMisses,
       totalCoinsCollected: prevStats.totalCoinsCollected + coins,
       totalMagnetCoins: (prevStats.totalMagnetCoins || 0) + stateRef.current.magnetCoinsThisRun,
@@ -107,7 +123,11 @@ export default function GameCanvas({ skinIndex, upgrades, weather, onHome }: Pro
     const newAch: string[] = [];
     const updatedStats = storage.getStats();
     const check = (id: string, cond: boolean) => {
-      if (cond && storage.unlockAchievement(id)) newAch.push(id);
+      if (cond && storage.unlockAchievement(id)) {
+        newAch.push(id);
+        const achievement = ACHIEVEMENTS.find(item => item.id === id);
+        if (achievement) storage.addCoins(achievement.reward);
+      }
     };
 
     check("first_run", true);
@@ -117,7 +137,7 @@ export default function GameCanvas({ skinIndex, upgrades, weather, onHome }: Pro
     check("coins_50", updatedStats.totalCoinsCollected >= 50);
     check("near_miss_10", updatedStats.totalNearMisses >= 10);
     check("nitro_5", updatedStats.totalNitroUses >= 5);
-    check("shield_used", stateRef.current.stats.nearMisses >= 0);
+    check("shield_used", updatedStats.totalShieldUses >= 1);
     check("survive_60", survived >= 60);
     check("magnet_used", (updatedStats.totalMagnetCoins || 0) >= 5);
 
@@ -126,25 +146,46 @@ export default function GameCanvas({ skinIndex, upgrades, weather, onHome }: Pro
     const challenge = getTodaysChallenge();
     const today = new Date().toDateString();
     const chalState = storage.getDailyChallengeState();
+    const progress = getChallengeProgress(challenge, {
+      coins, nearMisses: s.nearMisses, survived, nitroUses: s.nitroUses,
+      maxCombo: s.maxCombo, score, driftTime: s.driftTime,
+      overtakes: s.overtakes, distance: s.distance,
+    });
+    challengeProgressRef.current = progress;
+    const met = progress >= challenge.target;
     if (chalState.date !== today || !chalState.completed) {
-      const s2 = stateRef.current.stats;
-      const elapsed = Math.floor((Date.now() - s2.startTime) / 1000);
-      let met = false;
-      if (challenge.type === "coins")      met = s2.coins >= challenge.target;
-      if (challenge.type === "nearmisses") met = s2.nearMisses >= challenge.target;
-      if (challenge.type === "survive")    met = elapsed >= challenge.target;
-      if (challenge.type === "nitro")      met = s2.nitroUses >= challenge.target;
-      if (challenge.type === "combo")      met = stateRef.current.comboMultiplier >= challenge.target;
-      if (challenge.type === "score")      met = score >= challenge.target;
-      if (met) {
+      storage.setDailyChallengeState({ date: today, completed: met, progress });
+      if (met && !(chalState.date === today && chalState.completed)) {
         storage.addCoins(challenge.reward);
-        storage.setDailyChallengeState({ date: today, completed: true });
+        audio.playChallengeComplete();
       }
     }
-  }, []);
+
+    const xpEarned = Math.max(25, Math.floor(
+      score / 5 + s.distance / 20 + coins * 5 + s.nearMisses * 20 + s.overtakes * 15
+    ));
+    xpEarnedRef.current = xpEarned;
+    const levelResult = storage.addXp(xpEarned);
+    levelUpRef.current = levelResult.leveledUp;
+    if (levelResult.leveledUp) audio.playLevelUp();
+    const records = storage.getRecords();
+    storage.updateRecords({
+      longestDistance: Math.max(records.longestDistance, s.distance),
+      highestSpeed: Math.max(records.highestSpeed, s.maxSpeed),
+      highestCombo: Math.max(records.highestCombo, s.maxCombo),
+      bestSurvivalTime: Math.max(records.bestSurvivalTime, survived),
+      totalDriftTime: records.totalDriftTime + s.driftTime,
+      totalOvertakes: records.totalOvertakes + s.overtakes,
+    });
+  }, [mode, skinIndex]);
 
   useEffect(() => {
     preloadImages();
+    const audioSettings = storage.getAudioSettings();
+    audio.setMasterVolume(audioSettings.music);
+    audio.setSfxVolume(audioSettings.sfx);
+    audio.setEngineVolume(audioSettings.engine);
+    audio.setEnabled(audioSettings.enabled);
     audio.startBgMusic();
 
     const cleanup1 = setupKeyboard({ onLeft: moveLeft, onRight: moveRight, onNitro: nitro, onPause: pause });
@@ -182,6 +223,7 @@ export default function GameCanvas({ skinIndex, upgrades, weather, onHome }: Pro
           processGameOver();
           forceUpdate();
         }
+        if (stateRef.current.frameCount % 4 === 0) forceUpdate();
       }
 
       renderGame(ctx, stateRef.current, timestamp);
@@ -195,9 +237,7 @@ export default function GameCanvas({ skinIndex, upgrades, weather, onHome }: Pro
   const isPaused = pausedRef.current;
   const isGameOver = stateRef.current.isGameOver;
   const state = stateRef.current;
-  const isNewHigh = isGameOver
-    ? Math.floor(state.stats.score) > 0 && Math.floor(state.stats.score) >= storage.getHighScore()
-    : false;
+  const isNewHigh = isGameOver ? newHighRef.current : false;
 
   const isMobile = typeof window !== "undefined" && (window.innerWidth < 600 || "ontouchstart" in window);
 
@@ -253,10 +293,16 @@ export default function GameCanvas({ skinIndex, upgrades, weather, onHome }: Pro
         {isGameOver && (
           <GameOverScreen
             stats={state.stats}
-            isNewHigh={isNewHigh}
+            isNewHigh={newHighRef.current || isNewHigh}
             onRestart={restart}
             onHome={onHome}
             newAchievements={newAchievementsRef.current}
+            xpEarned={xpEarnedRef.current}
+            levelUp={levelUpRef.current}
+            challenge={getTodaysChallenge()}
+            challengeProgress={challengeProgressRef.current}
+            gameOverReason={state.gameOverReason}
+            onGarage={onGarage}
           />
         )}
 
@@ -292,5 +338,3 @@ export default function GameCanvas({ skinIndex, upgrades, weather, onHome }: Pro
   );
 }
 
-const _unused = ACHIEVEMENTS;
-void _unused;

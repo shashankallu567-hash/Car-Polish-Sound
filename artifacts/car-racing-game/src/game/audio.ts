@@ -7,6 +7,7 @@ let bgNodes: AudioNode[] = [];
 
 let masterVolume = 0.6;
 let sfxVolume = 0.8;
+let engineVolume = 0.6;
 let enabled = true;
 
 function getCtx(): AudioContext {
@@ -35,6 +36,16 @@ export const audio = {
   setMasterVolume(v: number) {
     masterVolume = v;
     if (bgGain && enabled) bgGain.gain.setValueAtTime(v * 0.15, getCtx().currentTime);
+  },
+
+  setSfxVolume(v: number) {
+    sfxVolume = v;
+    if (sfxGain) sfxGain.gain.setValueAtTime(v, getCtx().currentTime);
+  },
+
+  setEngineVolume(v: number) {
+    engineVolume = v;
+    if (engineGain && enabled) engineGain.gain.setValueAtTime(0.07 * v, getCtx().currentTime);
   },
 
   startBgMusic() {
@@ -110,7 +121,7 @@ export const audio = {
       engineOsc.frequency.value = 80 + speed * 8;
       engineOsc.connect(filter);
       filter.connect(engineGain!);
-      engineGain!.gain.setValueAtTime(0.04 * masterVolume, c.currentTime);
+      engineGain!.gain.setValueAtTime(0.07 * engineVolume * masterVolume, c.currentTime);
       engineGain!.connect(c.destination);
       engineOsc.start();
     } else {
@@ -231,5 +242,102 @@ export const audio = {
     g.connect(c.destination);
     osc.start();
     osc.stop(c.currentTime + 0.2);
+  },
+
+  playDrift() {
+    if (!enabled) return;
+    resume();
+    const c = getCtx();
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(120, c.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(75, c.currentTime + 0.18);
+    g.gain.setValueAtTime(0.05, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.18);
+    osc.connect(g);
+    g.connect(sfxGain || c.destination);
+    osc.start();
+    osc.stop(c.currentTime + 0.2);
+  },
+
+  playOvertake() {
+    if (!enabled) return;
+    resume();
+    const c = getCtx();
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = "square";
+    osc.frequency.setValueAtTime(520, c.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(780, c.currentTime + 0.1);
+    g.gain.setValueAtTime(0.1, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.14);
+    osc.connect(g);
+    g.connect(sfxGain || c.destination);
+    osc.start();
+    osc.stop(c.currentTime + 0.16);
+  },
+
+  playCombo(multiplier: number) {
+    if (!enabled) return;
+    resume();
+    const c = getCtx();
+    const notes = [440, 554, 659, 880, 1046];
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = multiplier >= 4 ? "sawtooth" : "sine";
+    osc.frequency.setValueAtTime(notes[Math.min(notes.length - 1, multiplier - 1)], c.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(notes[Math.min(notes.length - 1, multiplier)], c.currentTime + 0.16);
+    g.gain.setValueAtTime(0.16, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.25);
+    osc.connect(g);
+    g.connect(sfxGain || c.destination);
+    osc.start();
+    osc.stop(c.currentTime + 0.28);
+  },
+
+  playFinish() {
+    if (!enabled) return;
+    resume();
+    const c = getCtx();
+    [523, 659, 784, 1046].forEach((frequency, index) => {
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      const t = c.currentTime + index * 0.1;
+      osc.type = "sine";
+      osc.frequency.value = frequency;
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.exponentialRampToValueAtTime(0.2, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+      osc.connect(g);
+      g.connect(sfxGain || c.destination);
+      osc.start(t);
+      osc.stop(t + 0.28);
+    });
+  },
+
+  playChallengeComplete() {
+    this.playFinish();
+  },
+
+  playLevelUp() {
+    this.playFinish();
+  },
+
+  playGameOver() {
+    if (!enabled) return;
+    resume();
+    const c = getCtx();
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(240, c.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(70, c.currentTime + 0.5);
+    g.gain.setValueAtTime(0.18, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + 0.5);
+    osc.connect(g);
+    g.connect(sfxGain || c.destination);
+    osc.start();
+    osc.stop(c.currentTime + 0.52);
   },
 };

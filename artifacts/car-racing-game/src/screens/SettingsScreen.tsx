@@ -14,8 +14,11 @@ interface Props {
 }
 
 export default function SettingsScreen({ onBack }: Props) {
-  const [volume, setVolume] = useState(0.6);
-  const [soundEnabled, setSoundEnabled] = useState(true);
+  const savedAudio = storage.getAudioSettings();
+  const [music, setMusic] = useState(savedAudio.music);
+  const [sfx, setSfx] = useState(savedAudio.sfx);
+  const [engineVolume, setEngineVolume] = useState(savedAudio.engine);
+  const [soundEnabled, setSoundEnabled] = useState(savedAudio.enabled);
   const [weather, setWeather] = useState<WeatherMode>(storage.getWeather());
 
   const handleWeather = (mode: WeatherMode) => {
@@ -23,15 +26,34 @@ export default function SettingsScreen({ onBack }: Props) {
     storage.setWeather(mode);
   };
 
+  const saveAudio = (next: { music?: number; sfx?: number; engine?: number; enabled?: boolean }) => {
+    const settings = { music, sfx, engine: engineVolume, enabled: soundEnabled, ...next };
+    storage.setAudioSettings(settings);
+  };
+
   const handleVolume = (v: number) => {
-    setVolume(v);
+    setMusic(v);
     audio.setMasterVolume(v);
+    saveAudio({ music: v });
+  };
+
+  const handleSfx = (v: number) => {
+    setSfx(v);
+    audio.setSfxVolume(v);
+    saveAudio({ sfx: v });
+  };
+
+  const handleEngine = (v: number) => {
+    setEngineVolume(v);
+    audio.setEngineVolume(v);
+    saveAudio({ engine: v });
   };
 
   const handleToggleSound = () => {
     const next = !soundEnabled;
     setSoundEnabled(next);
     audio.setEnabled(next);
+    saveAudio({ enabled: next });
   };
 
   return (
@@ -71,22 +93,25 @@ export default function SettingsScreen({ onBack }: Props) {
           </button>
         </SettingRow>
 
-        <SettingRow label="VOLUME">
+         <SettingRow label="MUSIC">
           <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, maxWidth: 200 }}>
             <input
               type="range"
               min={0}
               max={1}
               step={0.01}
-              value={volume}
-              onChange={e => handleVolume(Number(e.target.value))}
+               value={music}
+               onChange={e => handleVolume(Number(e.target.value))}
               style={{ flex: 1, accentColor: "#00CCFF" }}
             />
             <span style={{ fontSize: "clamp(9px, 2.5vw, 12px)", color: "#00CCFF", minWidth: 30 }}>
-              {Math.round(volume * 100)}%
+               {Math.round(music * 100)}%
             </span>
           </div>
         </SettingRow>
+
+        <VolumeRow label="SFX" value={sfx} onChange={handleSfx} />
+        <VolumeRow label="ENGINE" value={engineVolume} onChange={handleEngine} />
 
         <div style={{
           background: "rgba(255,255,255,0.04)",
@@ -177,6 +202,27 @@ function SettingRow({ label, children }: { label: string; children: React.ReactN
       <div style={{ fontSize: "clamp(9px, 2.5vw, 12px)", letterSpacing: "0.15em", color: "#aaa" }}>{label}</div>
       {children}
     </div>
+  );
+}
+
+function VolumeRow({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
+  return (
+    <SettingRow label={label}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, maxWidth: 200 }}>
+        <input
+          type="range"
+          min={0}
+          max={1}
+          step={0.01}
+          value={value}
+          onChange={e => onChange(Number(e.target.value))}
+          style={{ flex: 1, accentColor: "#00CCFF" }}
+        />
+        <span style={{ fontSize: "clamp(9px, 2.5vw, 12px)", color: "#00CCFF", minWidth: 30 }}>
+          {Math.round(value * 100)}%
+        </span>
+      </div>
+    </SettingRow>
   );
 }
 

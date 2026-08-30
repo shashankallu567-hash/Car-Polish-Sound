@@ -23,6 +23,7 @@ export default function LeaderboardScreen({ onBack }: Props) {
   const refresh = useCallback(() => setTick(t => t + 1), []);
 
   const allEntries = storage.getLeaderboard();
+  const records = storage.getRecords();
   const today = new Date().toLocaleDateString();
   const entries = tab === "daily"
     ? allEntries.filter(e => e.date === today || !e.isPlayer)
@@ -108,6 +109,20 @@ export default function LeaderboardScreen({ onBack }: Props) {
           }}>LEADERBOARD</span>
         </div>
         <div style={{ width: 36 }} />
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 5, width: "100%", maxWidth: 420, padding: "0 12px 8px", boxSizing: "border-box" }}>
+        {[
+          ["DISTANCE", `${Math.floor(records.longestDistance)}m`, "#00CCFF"],
+          ["TOP SPEED", `${Math.floor(records.highestSpeed)}`, "#00FFAA"],
+          ["COMBO", `×${records.highestCombo}`, "#FF8C00"],
+          ["SURVIVAL", `${Math.floor(records.bestSurvivalTime)}s`, "#CC99FF"],
+        ].map(([label, value, color]) => (
+          <div key={label} style={{ textAlign: "center", padding: "7px 2px", background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 7 }}>
+            <div style={{ color: "#666", fontSize: "clamp(5px, 1.6vw, 7px)", letterSpacing: "0.06em" }}>{label}</div>
+            <div style={{ color, fontWeight: 700, fontSize: "clamp(9px, 2.7vw, 12px)", marginTop: 3 }}>{value}</div>
+          </div>
+        ))}
       </div>
 
       <div style={{

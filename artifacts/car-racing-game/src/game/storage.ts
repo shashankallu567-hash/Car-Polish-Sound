@@ -1,4 +1,4 @@
-import type { UpgradeLevels, WeatherMode } from "./types";
+import type { GameMode, UpgradeLevels, WeatherMode } from "./types";
 
 const KEY_HIGH_SCORE = "rcg_high_score";
 const KEY_TOTAL_COINS = "rcg_total_coins";
@@ -11,11 +11,16 @@ const KEY_LEADERBOARD = "rcg_leaderboard";
 const KEY_UPGRADES = "rcg_upgrades";
 const KEY_PROFILE = "rcg_profile";
 const KEY_DAILY_CHALLENGE = "rcg_daily_challenge";
+const KEY_DAILY_STREAK = "rcg_daily_streak";
 const KEY_WEATHER = "rcg_weather";
+const KEY_PROGRESSION = "rcg_progression";
+const KEY_RECORDS = "rcg_records";
+const KEY_AUDIO = "rcg_audio";
 
 export interface GameStats {
   totalRuns: number;
   totalNitroUses: number;
+  totalShieldUses: number;
   totalNearMisses: number;
   totalCoinsCollected: number;
   totalMagnetCoins: number;
@@ -29,6 +34,11 @@ export interface LeaderboardEntry {
   flag: string;
   carId: number;
   isPlayer: boolean;
+  distance?: number;
+  maxSpeed?: number;
+  maxCombo?: number;
+  survivalTime?: number;
+  mode?: GameMode;
 }
 
 const AI_SEED: LeaderboardEntry[] = [
@@ -42,7 +52,7 @@ const AI_SEED: LeaderboardEntry[] = [
   { playerName:"RaceWolf",    flag:"🇨🇦", score:37800, coins:140, carId:2, isPlayer:false, date:"" },
   { playerName:"PhantomX",    flag:"🇰🇷", score:33500, coins:125, carId:2, isPlayer:false, date:"" },
   { playerName:"TurboAce",    flag:"🇦🇺", score:29900, coins:112, carId:1, isPlayer:false, date:"" },
-  { playerName:"LaneGhost",   flag:"🇮🇳", score:26700, coins:100, carId:3, isPlayer:false, date:"" },
+  { playerName:"Lane Runner", flag:"🇮🇳", score:26700, coins:100, carId:3, isPlayer:false, date:"" },
   { playerName:"DriftBoss",   flag:"🇷🇺", score:23400, coins:90,  carId:2, isPlayer:false, date:"" },
   { playerName:"UrbanRacer",  flag:"🇧🇷", score:20100, coins:82,  carId:1, isPlayer:false, date:"" },
   { playerName:"CrimsonV",    flag:"🇲🇽", score:17800, coins:74,  carId:1, isPlayer:false, date:"" },
@@ -58,6 +68,28 @@ const AI_SEED: LeaderboardEntry[] = [
 export interface PlayerProfile {
   username: string;
   avatar: number;
+}
+
+export interface Progression {
+  xp: number;
+  level: number;
+  totalXp: number;
+}
+
+export interface PersonalRecords {
+  longestDistance: number;
+  highestSpeed: number;
+  highestCombo: number;
+  bestSurvivalTime: number;
+  totalDriftTime: number;
+  totalOvertakes: number;
+}
+
+export interface AudioSettings {
+  music: number;
+  sfx: number;
+  engine: number;
+  enabled: boolean;
 }
 
 function safeGet<T>(key: string, fallback: T): T {
@@ -106,14 +138,18 @@ export const storage = {
     return !ach.includes(id);
   },
 
-  getStats: (): GameStats =>
-    safeGet<GameStats>(KEY_STATS, {
+  getStats: (): GameStats => {
+    const stored = safeGet<Partial<GameStats>>(KEY_STATS, {});
+    return {
       totalRuns: 0,
       totalNitroUses: 0,
       totalNearMisses: 0,
       totalCoinsCollected: 0,
       totalMagnetCoins: 0,
-    }),
+      ...stored,
+      totalShieldUses: Number(stored.totalShieldUses ?? 0),
+    };
+  },
   updateStats: (patch: Partial<GameStats>) => {
     const s = storage.getStats();
     safeSet(KEY_STATS, { ...s, ...patch });
@@ -121,6 +157,8 @@ export const storage = {
 
   getLastDailyReward: () => safeGet<string | null>(KEY_LAST_DAILY, null),
   setLastDailyReward: (date: string) => safeSet(KEY_LAST_DAILY, date),
+  getDailyStreak: () => safeGet<number>(KEY_DAILY_STREAK, 0),
+  setDailyStreak: (streak: number) => safeSet(KEY_DAILY_STREAK, streak),
 
   getLeaderboard: (): LeaderboardEntry[] => {
     const stored = safeGet<LeaderboardEntry[]>(KEY_LEADERBOARD, []);
@@ -145,10 +183,48 @@ export const storage = {
   getUpgrades: (): UpgradeLevels => safeGet<UpgradeLevels>(KEY_UPGRADES, defaultUpgrades),
   setUpgrades: (u: UpgradeLevels) => safeSet(KEY_UPGRADES, u),
 
-  getDailyChallengeState: (): { date: string; completed: boolean } =>
-    safeGet(KEY_DAILY_CHALLENGE, { date: "", completed: false }),
-  setDailyChallengeState: (state: { date: string; completed: boolean }) =>
+  getDailyChallengeState: (): { date: string; completed: boolean; progress?: number } =>
+    safeGet(KEY_DAILY_CHALLENGE, { date: "", completed: false, progress: 0 }),
+  setDailyChallengeState: (state: { date: string; completed: boolean; progress?: number }) =>
     safeSet(KEY_DAILY_CHALLENGE, state),
+
+  getProgression: (): Progression =>
+    safeGet(KEY_PROGRESSION, { xp: 0, level: 1, totalXp: 0 }),
+  addXp: (amount: number): { progression: Progression; leveledUp: boolean } => {
+    const current = storage.getProgression();
+    let xp = current.xp + Math.max(0, Math.floor(amount));
+    let level = current.level;
+    let leveledUp = false;
+    const xpForNext = (l: number) => 250 + (l - 1) * 150;
+    while (xp >= xpForNext(level)) {
+      xp -= xpForNext(level);
+      level++;
+      leveledUp = true;
+    }
+    const progression = { xp, level, totalXp: current.totalXp + Math.max(0, Math.floor(amount)) };
+    safeSet(KEY_PROGRESSION, progression);
+    return { progression, leveledUp };
+  },
+  getXpForNextLevel: (level: number) => 250 + Math.max(0, level - 1) * 150,
+
+  getRecords: (): PersonalRecords => safeGet(KEY_RECORDS, {
+    longestDistance: 0,
+    highestSpeed: 0,
+    highestCombo: 1,
+    bestSurvivalTime: 0,
+    totalDriftTime: 0,
+    totalOvertakes: 0,
+  }),
+  updateRecords: (patch: Partial<PersonalRecords>) =>
+    safeSet(KEY_RECORDS, { ...storage.getRecords(), ...patch }),
+
+  getAudioSettings: (): AudioSettings => safeGet(KEY_AUDIO, {
+    music: 0.6,
+    sfx: 0.8,
+    engine: 0.6,
+    enabled: true,
+  }),
+  setAudioSettings: (settings: AudioSettings) => safeSet(KEY_AUDIO, settings),
 
   getProfile: (): PlayerProfile => safeGet<PlayerProfile>(KEY_PROFILE, { username: "", avatar: 0 }),
   setProfile: (p: PlayerProfile) => safeSet(KEY_PROFILE, p),
